@@ -80,8 +80,9 @@ function show(m) {
   document.body.classList.toggle('play', m === 'game'); $('bLeave').hidden = m === 'home';
   if (m !== 'game') { $('res').hidden = true; clearTimeout(resTimer); }
   if (m === 'home') { V = SEC = null; lastEv = null; line = []; freeAt = 0; dragOff(); }
+  unread = 0; queueMicrotask(() => { if (m === 'home' || m === 'wait') $('chat').hidden = true; drawChat(); });
   if (m !== 'game' && !RM.matches) $(m).animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1,.4,1)' });
-  $('where').innerHTML = m === 'home' ? '' : 'Kobul' + `<small>${esc(solo ? L('practice') : L('table', code))}</small>`;
+  $('where').innerHTML = m === 'home' ? '' : 'Kobul' + `<small>${esc(solo ? L(tut ? 'tutbtn' : 'practice') : L('table', code))}</small>`;
 }
 let tt; function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3600); }
 
@@ -102,16 +103,17 @@ function seats() {
 const top_ = () => V.disc[V.disc.length - 1];
 function send(a) {
   if (a.t !== 'snap' && a.t !== 'call') { if (busy && Date.now() < busy) return; busy = Date.now() + 1500; }
-  if (G) { if (G.act(CID, a)) changed(); else { busy = 0; dragBack(); } } else act(a);
+  if (tut && !tutOk(a)) { busy = 0; return dragBack(); }
+  if (G) { if (G.act(CID, a)) { if (tut) tutNext(); changed(); } else { busy = 0; dragBack(); } } else act(a);
 }
 /* What tapping a slot would do now, or nothing. Drives both the glow and the click. */
 function slotAct(q, s) {
   const p = V.ps[q]; if (!p?.h[s] && p?.h[s] !== 0 || (V.phase !== 'reveal' && !p.h[s]) || ME < 0) return;
+  if (tut && !tutSlot(q, s)) return;
   const mine = q === ME, my = V.turn === ME, ph = V.phase;
   if (ui.snap) return mine ? () => { ui.snap = false; send({ t: 'snap', s, c: top_() }); refresh(); } : null;
   if (ph === 'peek') return mine && !p.r && p.pk.length < peeksFor(V.o.cards) && !p.pk.includes(s) ? () => send({ t: 'peek', s }) : null;
   if (!my) return;
-  if (ph === 'draw' && ui.take && mine) return () => send({ t: 'take', s, c: top_() });
   if (ph === 'drawn' && mine) return () => send({ t: 'swap', s });
   if (mine && canTrade()) return () => send({ t: 'bswap', s, q: V.look[0], r: V.look[1] });
   if (ph === 'power') {
@@ -124,11 +126,11 @@ const canSnap = () => V.snap && ME >= 0 && ME !== V.caller && ['draw', 'drawn', 
 function refresh() {
   if (!V || mode !== 'game') return;
   const ph = V.phase, my = V.turn === ME, act_ = !['peek', 'called', 'reveal'].includes(ph);
-  if (!canSnap()) ui.snap = false; if (!(my && ph === 'draw')) ui.take = false; if (!(my && ph === 'power')) ui.pick = null;
+  if (!canSnap()) ui.snap = false; if (!(my && ph === 'power')) ui.pick = null;
   $('game').classList.toggle('snapping', !!ui.snap);
   V.ps.forEach((p, q) => {
     const el = seatEl(q); if (!el) return; el.classList.toggle('turn', act_ && V.turn === q); el.classList.toggle('lock', V.caller === q && ph !== 'reveal'); el.classList.toggle('gone', !!p.gone);
-    el.querySelector('b').textContent = q === ME ? `${p.name} (${L('you')})` : p.name;
+    el.querySelector('b').textContent = q === ME && p.name !== L('you2') ? `${p.name} (${L('you')})` : p.name;
     el.querySelector('.who span').textContent = p.gone ? L('away') : ph === 'peek' ? L(p.r ? 'ready' : 'peeking') : L('pts', p.score);
     const hand = el.querySelector('.hand'); while (hand.children.length > p.h.length) hand.lastChild.remove();
     p.h.forEach((x, s) => {
@@ -145,12 +147,12 @@ function refresh() {
     if (q !== ME) { const h = el.querySelector('.opp-held'), on = ph === 'drawn' && V.turn === q; if (on !== !!h.firstChild) h.replaceChildren(...(on ? [mk(null)] : [])); }
   });
   const dk = $('deck'); if (dk.querySelectorAll('.card').length !== Math.min(3, V.deck)) { dk.replaceChildren(...Array.from({ length: Math.min(3, V.deck) }, () => mk(null)), document.createElement('small')); }
-  if (!dk.lastChild) dk.append(document.createElement('small')); dk.lastChild.textContent = L('left', V.deck); dk.setAttribute('aria-label', L('aDeck')); dk.classList.toggle('can', my && ph === 'draw' && !ui.take && !ui.snap);
+  if (!dk.lastChild) dk.append(document.createElement('small')); dk.lastChild.textContent = L('left', V.deck); dk.setAttribute('aria-label', L('aDeck')); dk.classList.toggle('can', my && ph === 'draw' && !ui.snap && (!tut || STEPS[V.tut]?.t === 'draw'));
   const ds = $('disc'), key = lang + V.disc.join(); if (ds.dataset.v !== key) { ds.dataset.v = key; const l = document.createElement('small'); l.textContent = L('discards'); const cs = V.disc.map(c => mk(c, true)); cs.forEach((e, i) => e.style.transform = `rotate(${rotOf(V.disc[i])}deg)`); ds.replaceChildren(...cs, l); }
-  ds.setAttribute('aria-label', L('aDisc', RN[rank(top_()) - 1])); ds.classList.toggle('can', my && !ui.snap && (ph === 'draw' && V.ps[ME].h.some(x => x) || ph === 'drawn')); ds.classList.toggle('pick', !!ui.take);
+  ds.setAttribute('aria-label', L('aDisc', RN[rank(top_()) - 1])); ds.classList.toggle('can', my && !ui.snap && ph === 'drawn' && (!tut || STEPS[V.tut]?.t === 'toss'));
   const hd = $('held'), mine = my && ph === 'drawn'; hd.classList.toggle('full', mine); const pwr = ph === 'power' && ['own', 'spy', 'see', 'swap'].includes(V.pw) ? V.pw : ''; if (hd.dataset.p !== pwr) { hd.dataset.p = pwr; hd.innerHTML = pwr ? `<span class="pwr"><svg viewBox="0 0 24 24"><use href="#${pwr}"/></svg></span>` : ''; }
   if (!mine) { if (!pwr) hd.replaceChildren(); } else if (!hd.firstChild) hd.append(mk(SEC?.held, okc(SEC?.held))); else setC(hd.firstChild, SEC?.held, okc(SEC?.held));
-  ds.lastChild.textContent = L(canSnap() ? 'snapHere' : 'discards'); ds.classList.toggle('open', canSnap());
+  ds.lastChild.textContent = L(canSnap() ? 'snapHere' : 'discards'); ds.classList.toggle('open', canSnap() && (!tut || STEPS[V.tut]?.t === 'snap'));
   say(); spot(act_ ? V.turn : -1);
 }
 function spot(q) {      // one highlight that glides from player to player
@@ -167,11 +169,14 @@ function say() {
   else if (ph === 'called') t = L('eCall', nm(V.caller));
   else if (ph === 'reveal') t = L('up');
   else if (!my) t = ph === 'look' ? L(V.look?.[0] === ME ? 'oLookYou' : V.look?.[0] === V.turn ? 'oLookOwn' : 'oLook', p.name) : L({ draw: 'oTurn', drawn: 'oDrawn', power: { own: 'oOwn', spy: 'oSpy', see: 'oSee', swap: 'oSwap' }[V.pw] }[ph] || 'oTurn', p.name);
-  else if (ph === 'draw') { if (ui.take) { t = L('takeQ'); b.push([L('cancel'), () => { ui.take = false; refresh(); }, 1]); } else { t = L('your'); } }
+  else if (ph === 'draw') t = L('your');
   else if (ph === 'drawn') { t = L(V.ps[ME].h.some(x => x) ? 'drawn' : 'drawn0'); b.push([L('discard'), () => send({ t: 'toss' }), 1]); }
   else if (ph === 'power') { t = L(V.pw === 'own' ? 'pOwn' : V.pw === 'spy' ? 'pSpy' : V.pw === 'see' ? 'pSee' : ui.pick == null ? 'pSwap1' : 'pSwap2'); b.push([L('skip'), () => send({ t: 'skip' }), 1]); }
   else if (ph === 'look') { t = L(canTrade() ? 'seeSwap' : 'remember'); b.push([L(canTrade() ? 'noSwap' : 'got'), () => send({ t: 'done' })]); }
-  $('msg').textContent = t; $('bKob').hidden = ME < 0; $('bKob').disabled = !V.cc;
+  $('bKob').hidden = ME < 0; $('bKob').disabled = !V.cc || (tut && STEPS[V.tut]?.t !== 'call'); $('bKob').classList.toggle('now', !!tut && STEPS[V.tut]?.t === 'call');
+  $('say').classList.toggle('tut', !!tut); $('game').classList.toggle('tut', !!tut); $('prog').hidden = !tut;
+  if (tut) { const s = STEPS[V.tut] || {}; t = L('tut')[V.tut] || ''; b.splice(0, b.length, ...(s.btn === 'next' ? [[L('start'), () => { tut.i = 1; changed(); }]] : b.filter(x => s.btn && x[0] === L(s.btn)))); $('prog').firstChild.style.width = (V.tut || 0) / (STEPS.length - 1) * 100 + '%'; }
+  $('msg').textContent = t;
   const key = b.map(x => x[0]).join(); if ($('btns').dataset.k !== key) { $('btns').dataset.k = key; $('btns').replaceChildren(...b.map(x => { const e = document.createElement('button'); e.className = 'btn' + (x[2] ? ' alt' : ''); e.textContent = x[0]; return e; })); }
   [...$('btns').children].forEach((e, i) => e.onclick = b[i][1]);
 }
@@ -259,7 +264,6 @@ function play(e, R, oldSec, oldV) {
     }
     case 'draw': S.flip(); fly(R.deck, heldGeo(e.p), mine ? { c: SEC?.held, flip: [0, okc(SEC?.held) ? 1 : 0], dest: $('held'), dur: 520, lift: 36 } : { dest: heldEl(e.p), dur: 520 }); return 480;
     case 'swap': S.flip(); S.flip(.22); toDisc(R[at], { flip: [0, 1], dur: 600, lift: 60 }); fly(R['h' + e.p], G_(at), { c: mine ? oldSec?.held : null, flip: [mine && okc(oldSec?.held) ? 1 : 0, 0], dest: S_(at), delay: 170, dur: 560 }); return 740;
-    case 'take': S.flip(); S.flip(.3); fly(R.disc, G_(at), { c: e.x, r0: rotOf(e.x || 0), flip: [1, 0], dest: S_(at), dur: 820, bend: 46 }); toDisc(R[at], { flip: [0, 1], delay: 200, dur: 640, bend: 46 }); return 880;
     case 'toss': S.flip(); toDisc(R['h' + e.p], { flip: [mine ? 1 : 0, 1], dur: 500 }); return 520;
     case 'look': S.flip(); return 380;
     case 'bswap': { const b = e.q + ':' + e.r; S.flip(); S.flip(.25); fly(R[at], G_(b), { dest: S_(b), dur: 900, bend: 60, lift: 30 }); const sc = mine ? oldSec?.c?.[b] : null; fly(R[b], G_(at), { c: sc, flip: [okc(sc) ? 1 : 0, 0], dest: S_(at), dur: 900, bend: 60, lift: 30 }); setTimeout(() => { ring(G_(at)); ring(G_(b)); }, 900); return 1000; }
@@ -277,7 +281,7 @@ function total(q) {
 function count(e, a, b) { if (still() || a === b) { e.textContent = b; return; } const t0 = performance.now(), f = t => { const k = Math.min(1, (t - t0) / 700); e.textContent = Math.round(a + (b - a) * out(k)); if (k < 1 && e.isConnected) requestAnimationFrame(f); }; e.textContent = a; requestAnimationFrame(f); }
 /* cards that stay in a hand glide when the hand makes room for another */
 function glide(R, oldV) { if (still()) return; V.ps.forEach((p, q) => { if (oldV.ps[q]?.h.length === p.h.length) return; p.h.forEach((x, s) => { const k = q + ':' + s, e = slotEl(q, s), a = R[k], b = geo(e); if (a && b) e.animate([{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px) scale(${a.w / b.w})` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1,.4,1)' }); }); }); }
-function pop(q, s) { const el = seatEl(q); if (!el) return; el.querySelector('.pop')?.remove(); const b = document.createElement('div'); b.className = 'pop'; b.textContent = s; el.append(b); setTimeout(() => b.remove(), 2400); }
+function pop(q, s, chat) { const el = seatEl(q); if (!el) return; el.querySelector('.pop')?.remove(); const b = document.createElement('div'); b.className = 'pop' + (chat ? ' say' : ''); b.textContent = s; el.append(b); setTimeout(() => b.remove(), chat ? 5000 : 2400); }
 
 /* ---------- dragging ----------
    Your own card onto the discard pile = snap. The card you just drew: onto your hand = swap, onto the pile = discard. */
@@ -348,7 +352,7 @@ function apply(v, sec) {
     document.querySelectorAll('.ring').forEach(t => t.classList.remove('go'));
     const t = seatEl(v.turn)?.querySelector('.ring'); if (t && v.o.time && ['draw', 'drawn', 'power'].includes(v.phase)) { void t.getBoundingClientRect(); t.lastChild.style.animationDuration = v.o.time + 's'; t.classList.add('go'); }
     if (v.phase === 'draw' && v.turn === ME) setTimeout(S.turn, fresh.length ? 650 : 50);
-    if (v.phase === 'reveal') { shownAt = Date.now(); clearTimeout(resTimer); resTimer = setTimeout(results, wasGame ? 2300 + v.ps.length * 300 : 0); }
+    if (v.phase === 'reveal') { record(v); shownAt = Date.now(); clearTimeout(resTimer); resTimer = setTimeout(results, wasGame ? 2300 + v.ps.length * 300 : 0); }
   } else if (v.phase === 'reveal' && !$('res').hidden) results();
   const R2 = R || snapRects(); let ms = 0; for (const e of fresh) ms = Math.max(ms, play(e, R2, old, inGame ? prev : null)); if (!wasGame && v.phase === 'reveal') v.ps.forEach((_, q) => total(q));
   if (fresh.length) $('last').textContent = fresh.map(story).filter(Boolean).slice(-2).join('. '); else if (!wasGame) $('last').textContent = '';
@@ -362,12 +366,32 @@ function results() {
   const ord = V.ps.map((_, i) => i).sort((a, b) => r.over ? V.ps[a].score - V.ps[b].score : r.tot[a] - r.tot[b]);
   const title = r.over ? (r.win.includes(ME) ? L('winMe') : L('winO', r.win.map(nm).join(L('and')), r.win.length > 1)) : cl < 0 ? L('empty') : cl === ME ? L(won ? 'cMeY' : 'cMeN') : L(won ? 'cOY' : 'cON', V.ps[cl].name);
   const star = V.ps[r.over ? r.win[0] : ord[0]];
-  $('res').innerHTML = `<div class="hd">${av(star?.av)}<h2>${esc(title)}</h2></div><ol>${ord.map((i, k) => { const p = V.ps[i]; return `<li style="animation-delay:${first ? .15 + k * .09 : 0}s" class="${(r.over ? r.win.includes(i) : r.tot[i] === r.low) ? 'w' : ''}">${av(p.av)}<div><b>${esc(nm(i))}</b><span>${p.h.filter(okc).map(c => RN[rank(c) - 1]).join(' ') || L('nocards')} = ${+r.tot[i]}</span></div><em>${r.add[i] >= 0 ? '+' : ''}${+r.add[i]}<small>${i === cl ? L(won ? 'rCalled' : 'rExtra') : L('rRound')}</small></em><strong><span data-n="${i}">${+p.score}</span><small>${L('total')}</small></strong></li>`; }).join('')}</ol><div class="acts">${host ? `<button class="btn" id="bNext">${L(r.over ? 'newmatch' : 'nextround')}</button>` : r.over ? `<p>${L('waithost')}</p>` : ''}<button class="btn alt" id="bHide">${L('seetable')}</button>${r.over ? '' : '<p id="cd"></p>'}</div>`; tickDown();
+  $('res').innerHTML = `<div class="hd">${av(star?.av)}<h2>${esc(title)}</h2></div><ol>${ord.map((i, k) => { const p = V.ps[i]; return `<li style="animation-delay:${first ? .15 + k * .09 : 0}s" class="${(r.over ? r.win.includes(i) : r.tot[i] === r.low) ? 'w' : ''}">${av(p.av)}<div><b>${esc(nm(i))}</b><span>${p.h.filter(okc).map(c => RN[rank(c) - 1]).join(' ') || L('nocards')} = ${+r.tot[i]}</span></div><em>${r.add[i] >= 0 ? '+' : ''}${+r.add[i]}<small>${i === cl ? L(won ? 'rCalled' : 'rExtra') : L('rRound')}</small></em><strong><span data-n="${i}">${+p.score}</span><small>${L('total')}</small></strong></li>`; }).join('')}</ol><div class="acts">${host ? `<button class="btn" id="bNext">${L(r.over ? 'newmatch' : 'nextround')}</button>` : r.over ? `<p>${L('waithost')}</p>` : ''}<button class="btn alt" id="bHide">${L('seetable')}</button>${r.over ? (tut || ME < 0 ? '' : `<p>${esc(L('winsN', wins(stats())))}</p>`) : '<p id="cd"></p>'}</div>`; tickDown();
   if (first) $('res').querySelectorAll('[data-n]').forEach(e => { const i = +e.dataset.n; e.style.fontSize = 'inherit'; count(e, V.ps[i].score - r.add[i], V.ps[i].score); });
   $('res').hidden = false; $('bHide').onclick = () => { $('res').hidden = true; resTimer = setTimeout(results, 5000); };
   if (host) $('bNext').onclick = nextRound;
+  if (tut) { $('res').querySelector('h2').textContent = L('tutwin'); $('bNext').textContent = L('solo'); $('bNext').onclick = () => { quit(); startSolo(); }; $('bHide').textContent = L('home'); $('bHide').onclick = () => quit(); }
   if (first && (r.over ? r.win.includes(ME) : cl === ME && won)) { confetti(); S.win(); }
 }
+
+/* ---------- wins, kept in this browser only ---------- */
+const EMPTY = { on: { p: 0, w: 0 }, bot: { p: 0, w: 0 }, run: 0, best: 0, calls: 0, good: 0, last: '', lastR: '' };
+const stats = () => { const s = store('k-stats', undefined, localStorage); return s && s.on && s.bot ? { ...structuredClone(EMPTY), ...s } : structuredClone(EMPTY); };
+const wins = s => s.on.w + s.bot.w;
+function record(v) {       // called once per finished round; the ids stop a page reload from counting it twice
+  if (tut || ME < 0 || !v.res) return; const s = stats(), id = [solo ? 'bots' : code, v.stamp, ...v.ps.map(p => p.score)].join(); if (s.lastR === id) return; s.lastR = id;
+  if (v.caller === ME) { s.calls++; if (v.res.tot[ME] === v.res.low) s.good++; }
+  if (v.res.over) { const k = solo ? s.bot : s.on; k.p++; if (v.res.win.includes(ME)) { k.w++; s.run++; s.best = Math.max(s.best, s.run); } else s.run = 0; }
+  store('k-stats', s, localStorage); drawWins();
+}
+let sureWipe = 0;
+function drawWins() {
+  const s = stats(), p = s.on.p + s.bot.p; $('winlbl').textContent = L('winsN', wins(s));
+  $('sbody').innerHTML = `<div class="big"><strong>${+wins(s)}</strong><span>${esc(L('winsof', p))}</span></div><dl>${[['wOnline', L('of', s.on.w, s.on.p)], ['wBots', L('of', s.bot.w, s.bot.p)], ['wRun', s.run], ['wBest', s.best], ['wCalls', L('of', s.good, s.calls)]].map(([k, x]) => `<div><dt>${esc(L(k))}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`;
+  $('bWipe').textContent = L('wipe'); $('bWipe').disabled = !p && !s.calls;
+}
+$('bWins').onclick = () => { sureWipe = 0; drawWins(); $('statsD').showModal(); }; $('bStatsX').onclick = () => $('statsD').close();
+$('bWipe').onclick = () => { if (Date.now() - sureWipe > 4000) { sureWipe = Date.now(); $('bWipe').textContent = L('wipe2'); return; } sureWipe = 0; store('k-stats', { ...structuredClone(EMPTY), lastR: stats().lastR }, localStorage); drawWins(); };
 
 /* ---------- waiting room ---------- */
 function drawWait() {
@@ -387,13 +411,30 @@ function drawWait() {
   $('whint').textContent = host ? (V.ps.length < 2 ? L('need2') : '') : L(ME < 0 ? 'full' : 'waithost2');
 }
 
+/* ---------- tutorial: a real game with a fixed deck, one allowed move at a time ---------- */
+let tut = null;
+const STEPS = [
+  { btn: 'next' }, { t: 'peek', at: [[0, 0], [0, 1]], n: 2 }, { t: 'ready', btn: 'irem' }, { t: 'draw' }, { t: 'swap', at: [[0, 0]] }, { opp: 1 }, { t: 'snap', at: [[0, 1]] },
+  { t: 'draw' }, { t: 'toss', btn: 'discard' }, { t: 'look', at: [[0, 2]] }, { t: 'done', btn: 'got' }, { opp: 1 }, { t: 'draw' }, { t: 'toss', btn: 'discard' }, { t: 'look', at: [[1, 3]] }, { t: 'bswap', at: [[0, 2]] }, { opp: 1 }, { t: 'call' }, {}];
+function startTut() {
+  const n = $('name').value.trim(); host0(true); tut = { i: 0, c: 0 }; code = ''; G.o.target = 0; G.o.cards = 4; G.add(CID, n ? clean(n) : L('you2'), me.av); G.add('coach', 'Wulan', me.av === 2 ? 0 : 2, true); G.first = 0; G.round = 1; G.first = 1; G.start(); G.turn = 0;
+  const mine = [12, 3, 24, 26], hers = [9, 32, 7, 38], next = [14, 29, 45, 5, 51, 17], top = 18, used = [...mine, ...hers, ...next, top];
+  G.ps[0].hand = mine; G.ps[1].hand = hers; G.ps[1].ready = true; G.disc = [top]; G.deck = [...Array(52).keys()].filter(c => !used.includes(c)).concat(next.reverse()); changed();
+}
+function tutOk(a) {
+  const s = STEPS[tut.i]; if (!s || s.t !== a.t || V.tut !== tut.i) return false; if (!s.at) return true;
+  return s.at.some(([q, x]) => a.t === 'look' ? a.q === q && a.s === x : a.s === x);
+}
+function tutNext() { const s = STEPS[tut.i]; if (++tut.c >= (s.n || 1)) { tut.i++; tut.c = 0; } }
+const tutSlot = (q, s) => STEPS[V.tut]?.at?.some(([a, b]) => a === q && b === s);
+
 /* ---------- running the game (host, or practice) ---------- */
 const BN = ['Bimo', 'Sari', 'Jaka', 'Wulan', 'Tono', 'Laras', 'Gilang', 'Intan'];
 const NEXT_MS = 16000;      // a finished round moves on by itself
 let phaseAt = 0, botAt = 0, seenStamp = -1, snapSeen = -1, snapPlan = [], kicked = new Set(), lastN = {}, away = {};
 function addBot() { const used = new Set(G.ps.map(p => p.name)), n = BN.filter(x => !used.has(x)), as = [...AN.keys()].filter(i => !G.ps.some(p => p.av === i)); G.add('bot' + rid(5), n[Math.floor(Math.random() * n.length)], as[Math.floor(Math.random() * as.length)] ?? 0, true); }
-function changed() { save(); publish(); show_(structuredClone(G.view()), structuredClone(G.secret(G.idx(CID)))); }
-function save() { store('k-host', G ? { g: G, code, solo, lastN } : null); }
+function changed() { save(); publish(); show_(Object.assign(structuredClone(G.view()), { tut: tut?.i }), structuredClone(G.secret(G.idx(CID)))); }
+function save() { store('k-host', G && !tut ? { g: G, code, solo, lastN } : null); }
 function nextRound() {
   if (G.phase !== 'reveal' && G.phase !== 'lobby') return;
   G.ps.filter(p => p.gone && !p.bot).forEach(p => G.remove(p.id)); while (G.ps.length < 2) addBot();
@@ -403,6 +444,7 @@ setInterval(() => {
   const g = G; if (!g || g.phase === 'lobby') return; const now = Date.now(), lim = g.o.time * 1000;
   if (seenStamp !== g.stamp) { seenStamp = g.stamp; phaseAt = now; botAt = now + (g.phase === 'peek' ? 2600 : g.phase === 'draw' ? 1500 : g.phase === 'look' ? 1700 : 1250) + Math.random() * 900; }
   if (g.phase === 'called') { if (now - phaseAt > 1900) { g.reveal(); changed(); } return; }
+  if (tut) { if (g.turn === 1 && now > botAt && STEPS[tut.i]?.opp && ['draw', 'drawn'].includes(g.phase)) { g.act('coach', { t: g.phase === 'draw' ? 'draw' : 'toss' }); if (g.turn === 0) tutNext(); changed(); } return; }
   if (g.phase === 'reveal') { if (!g.res.over && now - phaseAt > NEXT_MS) nextRound(); return; }
   const pilot = p => p.bot || p.gone; let did = false;
   if (g.phase === 'peek') { g.ps.forEach((p, i) => { if (p.ready) return; if (pilot(p) && now > botAt + i * 500) did = g.auto(i) || did; else if (now - phaseAt > 45000) did = g.act(p.id, { t: 'ready' }) || did; }); }
@@ -452,6 +494,7 @@ function hostPeers(seat) {      // read what the players' pages say
 function act(a) { acts.push({ ...a, n: actN = Math.max(actN + 1, Date.now()) }); acts = acts.slice(-5); rm?.presence({ acts }).catch(() => {}); }
 function onRoom() {
   for (const p of live()) { const e = p.presence.em, id = p.presence.id; if (e && V && emN[id] !== e.n) { const f = emN[id] === undefined && Date.now() - joinAt < 3000; emN[id] = e.n; const q = V.ps.findIndex(x => x.id === id); if (!f && q >= 0 && L('em')[e.i]) pop(q, L('em')[e.i]); } }
+  for (const p of live()) chatIn('table', p);
   if (G) { if (hostPeers()) { changed(); announce(); } return; }
   const h = live().find(p => p.presence.st); if (!h) return; hostSeen = Date.now(); const x = h.presence, k = JSON.stringify([x.st, x.s?.[CID]]);
   if (x.st.closed) return quit(L('closed'));
@@ -464,7 +507,7 @@ setInterval(() => {
   if (!V && gap > 8000) quit(L('nocode')); else if (V && gap > 60000) quit(L('hostgone')); else if (V && gap > 5000) $(mode === 'wait' ? 'whint' : 'msg').textContent = L('losthost');
 }, 1000);
 async function enter(c) {
-  code = c; lastState = ''; joinAt = Date.now(); emN = {}; acts = []; rm = await room.join('kobul-' + c.toLowerCase());
+  code = c; lastState = ''; joinAt = Date.now(); emN = {}; acts = []; logs.table = []; outC.table = []; rm = await room.join('kobul-' + c.toLowerCase());
   rm.onPeers(onRoom, e => { console.warn(e.code); if (rm) toast(L('dropped')); });
   try { location.hash = 'table-' + c.toLowerCase(); } catch {}
 }
@@ -482,18 +525,53 @@ async function join(c) {
   solo = false; G = null; V = null; try { await enter(c); await keyReady; await rm.presence({ id: CID, name: me.name, av: me.av, pub: PUB, acts: [] }); store('k-seat', c); toast(L('joining', c)); onRoom(); } catch (e) { rm = null; toast(errMsg(e)); }
 }
 async function quit(msg) {
-  const r = rm, g = G; rm = null; G = null; save(); store('k-seat', null); show('home'); solo = false; if (msg) toast(msg); try { history.replaceState(null, '', '#'); } catch {}
+  const r = rm, g = G; rm = null; G = null; tut = null; save(); store('k-seat', null); show('home'); solo = false; $('toast').hidden = true; if (msg) toast(msg); try { history.replaceState(null, '', '#'); } catch {}
   announce(); drawTables(); if (r) { try { if (g) { await r.presence({ st: { closed: 1 } }); await new Promise(f => setTimeout(f, 500)); } await r.leave(); } catch {} }
 }
-function startSolo(n = 3) { if (!who()) return; host0(true); code = ''; G.add(CID, me.name, me.av); while (G.ps.length < n + 1) addBot(); changed(); }
+function startSolo(n = 3) { if (!who()) return; tut = null; host0(true); code = ''; G.add(CID, me.name, me.av); while (G.ps.length < n + 1) addBot(); changed(); }
 
 let tblKey = '';
 function drawTables() {
   if (net === 'off') { $('net').textContent = L('noonline'); $('tables').innerHTML = ''; return; } if (!room) return;
+  for (const p of room.peers()) if (!p.sameTab && p.kind !== 'agent') chatIn('lobby', p);
+  if (mode === 'home') drawChat();
   const ps = room.peers().filter(p => p.kind !== 'agent'), ts = ps.filter(p => !p.sameTab && typeof p.presence?.tb?.c === 'string' && /^[A-Z]{4}$/.test(p.presence.tb.c)), n = ps.length;
   $('net').textContent = L('here', n) + L(ts.length ? 'opent' : 'noopen');
   const h = ts.map(p => { const t = p.presence.tb, full = t.k >= (t.m | 0); return `<button data-c="${t.c}" ${full && !t.s ? 'disabled' : ''}>${av(p.presence.av | 0)}<span>${esc(L('tableof', clean(p.presence.name)))}</span><em>${t.s ? L('playing') : L('of', t.k | 0, t.m | 0)}</em></button>`; }).join(''); if (h !== tblKey) { tblKey = h; $('tables').innerHTML = h; }
 }
+
+/* ---------- chat ----------
+   Your last three messages travel in your own presence, in the lobby room or the table room, so nothing is stored
+   anywhere and people who arrive late still see the latest lines. Text is always shown as plain text. */
+const logs = { lobby: [], table: [] }, seenC = {}, muted = new Set(), pace = {}, outC = { lobby: [], table: [] };
+let unread = 0, lastSaid = 0;
+const chan = () => mode === 'home' ? 'lobby' : 'table', chatOn = () => mode === 'home' ? !!room : !!rm && !solo, words = s => String(s ?? '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 120);
+function chatIn(ch, p) {
+  const list = p.presence?.ch, k = ch + p.peer; if (!Array.isArray(list)) return; const old = seenC[k] || 0, first = !(k in seenC);
+  for (const m of list.slice(-3)) {
+    if (!m || typeof m.n !== 'number' || m.n <= (seenC[k] || 0)) continue; seenC[k] = m.n; const text = words(m.m); if (!text) continue;
+    const id = ch === 'table' ? p.presence.id : p.peer, now = Date.now(), r = pace[k] = (pace[k] || []).filter(t => now - t < 10000); if (muted.has(id) || r.length > 5) continue; r.push(now);
+    const q = ch === 'table' && V ? V.ps.findIndex(x => x.id === id) : -1, who = q >= 0 ? V.ps[q] : { name: clean(m.w), av: m.a | 0 };
+    logs[ch].push({ id, name: who.name, av: who.av, text, at: first ? Math.min(m.n, now) : now }); if (first) logs[ch].sort((a, b) => a.at - b.at); logs[ch] = logs[ch].slice(-60);
+    if (ch === chan()) { if ($('chat').hidden) unread++; if (mode === 'game' && q >= 0 && !(first && now - joinAt < 3000)) pop(q, text, true); if (!first) S.tick(0); drawChat(); }
+  }
+}
+function drawChat() {
+  const ch = chan(), l = logs[ch]; $('bChat').hidden = !chatOn(); if (!chatOn()) $('chat').hidden = true; $('unread').hidden = !unread; $('unread').textContent = unread > 9 ? '9+' : unread;
+  $('bLobby').hidden = !(mode === 'home' && room); const z = logs.lobby[logs.lobby.length - 1]; $('lobbylast').textContent = z ? `${z.me ? L('you2') : z.name}: ${z.text}` : L('lobbychat');
+  if ($('chat').hidden) return; $('chatT').textContent = L(ch === 'lobby' ? 'lobbychat' : 'tablechat');
+  $('log').replaceChildren(...(l.length ? l.map(m => { const e = document.createElement('div'), b = document.createElement('div'); e.className = 'ms' + (m.me ? ' me' : ''); if (!m.me) { e.innerHTML = av(m.av); const n = document.createElement('button'); n.type = 'button'; n.textContent = m.name; n.title = L('mute', m.name); n.onclick = () => { muted.add(m.id); logs[ch] = logs[ch].filter(x => x.id !== m.id); toast(L('muted', m.name)); drawChat(); }; b.append(n); } b.append(m.text); e.append(b); return e; }) : [Object.assign(document.createElement('p'), { className: 'no', textContent: L(ch === 'lobby' ? 'nolobby' : 'nochat') })]));
+  $('log').scrollTop = 1e6;
+}
+function openChat(on) { $('chat').hidden = !on; if (on) { unread = 0; if (innerWidth > 700) $('say1').focus(); if (!RM.matches) $('chat').animate([{ opacity: 0, transform: innerWidth > 700 ? 'translateX(30px)' : 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1,.4,1)' }); } drawChat(); }
+$('bChat').onclick = () => openChat($('chat').hidden); $('bLobby').onclick = () => openChat(true); $('bChatX').onclick = () => openChat(false);
+$('fChat').onsubmit = e => {
+  e.preventDefault(); const text = words($('say1').value), ch = chan(), net_ = ch === 'lobby' ? room : rm; if (!text || !net_ || !chatOn() || !who()) return;
+  if (Date.now() - lastSaid < 1000) return toast(L('slow')); lastSaid = Date.now(); $('say1').value = '';
+  outC[ch] = [...outC[ch], { n: lastSaid, m: text, w: me.name, a: me.av }].slice(-3); net_.presence({ ch: outC[ch] }).catch(() => {});
+  logs[ch].push({ me: true, text, at: lastSaid }); logs[ch] = logs[ch].slice(-60); if (mode === 'game' && ME >= 0) pop(ME, text, true); drawChat();
+};
+window.visualViewport?.addEventListener('resize', () => { const v = visualViewport, up = innerHeight - v.height - v.offsetTop; $('chat').style.marginBottom = up > 60 && !$('chat').hidden ? up + 'px' : ''; $('chat').style.maxHeight = up > 60 ? v.height - 8 + 'px' : ''; });
 
 /* ---------- controls ---------- */
 $('emo').onclick = e => { const i = e.target.dataset.i; if (i == null || ME < 0 || Date.now() - myEm < 900) return; myEm = Date.now(); pop(ME, L('em')[i]); rm?.presence({ em: { n: myEm, i: +i } }).catch(() => {}); };
@@ -501,7 +579,7 @@ function who() { me.name = $('name').value.trim() ? clean($('name').value) : '';
 $('name').value = me.name; $('name').onchange = () => { me.name = $('name').value.trim() ? clean($('name').value) : ''; store('k-me', me, localStorage); announce(); };
 $('avs').innerHTML = AN.map((a, i) => `<button aria-pressed="${i === me.av}" aria-label="${a.n}">${av(i)}</button>`).join('');
 [...$('avs').children].forEach((b, i) => b.onclick = () => { me.av = i; [...$('avs').children].forEach((x, j) => x.setAttribute('aria-pressed', i === j)); store('k-me', me, localStorage); $('fan').querySelector('.av').outerHTML = av(i); announce(); });
-$('bCreate').onclick = create; $('bSolo').onclick = () => startSolo(); $('fJoin').onsubmit = e => { e.preventDefault(); join($('code').value); };
+$('bTut').onclick = startTut; $('bCreate').onclick = create; $('bSolo').onclick = () => startSolo(); $('fJoin').onsubmit = e => { e.preventDefault(); join($('code').value); };
 $('tables').onclick = e => { const b = e.target.closest('button'); if (b) join(b.dataset.c); };
 $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#table-' + code.toLowerCase()); toast(L('copiedLink')); } catch { toast(L('share', code)); } };
 $('bStart').onclick = () => { if (G?.ps.length > 1) { G.start(); changed(); announce(); } }; $('bBot').onclick = () => { addBot(); changed(); announce(); };
@@ -511,9 +589,9 @@ $('bRules').onclick = () => $('rules').showModal(); $('bClose').onclick = () => 
 $('bSound').classList.toggle('mute', mute); $('bSound').onclick = () => { mute = !mute; $('bSound').classList.toggle('mute', mute); store('k-mute', +mute, localStorage); };
 $('game').onclick = e => { const b = e.target.closest('.slot'); if (b) slotAct(...b.dataset.k.split(':').map(Number))?.(); };
 $('deck').onclick = () => { if ($('deck').classList.contains('can')) send({ t: 'draw' }); };
-$('disc').onclick = () => { if (!$('disc').classList.contains('can')) return; if (V.phase === 'drawn') send({ t: 'toss' }); else { ui.take = !ui.take; refresh(); } };
-$('bKob').onclick = () => { if (V?.cc && ME >= 0) { $('bKob').disabled = true; ui.snap = ui.take = false; send({ t: 'call' }); } };
-addEventListener('keydown', e => { if (mode === 'game' && e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey && V && canSnap()) { ui.snap = !ui.snap; refresh(); } });
+$('disc').onclick = () => { if (!$('disc').classList.contains('can')) return; send({ t: 'toss' }); };
+$('bKob').onclick = () => { if (V?.cc && ME >= 0) { $('bKob').disabled = true; ui.snap = false; send({ t: 'call' }); } };
+addEventListener('keydown', e => { if (mode === 'game' && e.key.toLowerCase() === 's' && !e.target.closest?.('input,select') && !e.metaKey && !e.ctrlKey && V && canSnap()) { ui.snap = !ui.snap; refresh(); } });
 /* themes: [key, name, table colour, plate colour]. Each player picks their own; the choice stays on their device. */
 const LOOKS = [['dawn', 'Dawn', 'linear-gradient(#0f5a63,#5cb3ae)', '#ffffff33'], ['studio', 'Studio', '#dededa', '#fff'], ['velvet', 'Velvet', '#1f070e', '#4a1424'], ['block', 'Block', '#ffc22e', '#ff4f9a'], ['mist', 'Mist', 'linear-gradient(#0b3640,#3f7f82)', '#1d6a74']];
 function setLook(k) {
@@ -527,10 +605,11 @@ function setLang(l, keep) {
   document.querySelectorAll('[data-i]:not(#emo *)').forEach(e => e.textContent = L(e.dataset.i)); document.querySelectorAll('[data-p]').forEach(e => e.placeholder = L(e.dataset.p));
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
   document.documentElement.style.setProperty('--called', JSON.stringify(L('called')));
-  for (const [id, k] of [['bRules', 'help'], ['bSound', 'sound'], ['bLeave', 'leave'], ['bLook', 'looks'], ['bKob', 'call'], ['avs', 'animal'], ['code', 'tcodeph']]) $(id).setAttribute('aria-label', L(k));
+  for (const [id, k] of [['bRules', 'help'], ['bSound', 'sound'], ['bLeave', 'leave'], ['bLook', 'looks'], ['bChat', 'chat'], ['bChatX', 'closechat'], ['say1', 'typemsg'], ['bKob', 'call'], ['avs', 'animal'], ['code', 'tcodeph']]) $(id).setAttribute('aria-label', L(k));
   $('emo').innerHTML = L('em').map((e, i) => `<button data-i="${i}">${e}</button>`).join('');
   $('rtext').innerHTML = L('rules'); $('pw').append(...[6, 8, 10, 12, 25].map((c, i) => { const d = document.createElement('div'); d.append(mk(c, true), L('pw')[i]); return d; }));
-  tblKey = ''; drawTables(); if (mode !== 'home') { $('where').querySelector('small').textContent = solo ? L('practice') : L('table', code); $('last').textContent = ''; }
+  drawWins(); $('say1').placeholder = L('typemsg'); queueMicrotask(drawChat);
+  tblKey = ''; drawTables(); if (mode !== 'home') { $('where').querySelector('small').textContent = solo ? L(tut ? 'tutbtn' : 'practice') : L('table', code); $('last').textContent = ''; }
   if (mode === 'wait') drawWait(); if (mode === 'game') { refresh(); if (!$('res').hidden) results(); }
 }
 $('lang').onclick = e => { const l = e.target.dataset.l; if (l) setLang(l); };

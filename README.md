@@ -18,16 +18,19 @@ Free, in the browser, on phone or computer. No account and nothing to install.
 ## Features
 
 - **Online tables for 2 to 6 players.** Create a table and send the invite link, or join an open one from the lobby.
+- **A two-minute tutorial** that teaches the game by playing it.
+- **Chat** at your table and in the lobby.
 - **Bots** to practise against or to fill empty seats. If a player drops out, a bot plays for them until they return.
 - **Six hand sizes,** from 4 cards (2×2) to 16 cards (4×4).
 - **Five themes.** Each player picks their own, even at the same table.
+- **Your wins are saved** on your device, without an account.
 - **English and Indonesian,** switchable at any time.
 
 ## How to play
 
 Everyone gets a block of face-down cards. You peek at a few of them once, then rely on your memory. The lowest total wins.
 
-**On your turn,** draw from the deck and either swap that card with one of yours or discard it. You can also take the top discard and swap it in.
+**On your turn,** draw from the deck and either swap that card with one of yours or discard it. Nobody can pick up a discarded card.
 
 **Powers** work when you draw a card and discard it:
 
@@ -54,7 +57,7 @@ Everyone gets a block of face-down cards. You peek at a few of them once, then r
 
 ### On your phone
 
-<p align="center"><img src="docs/phones.png" alt="Kobul on a phone: a turn in progress, a 3×3 hand in Indonesian, and the theme picker" width="760"></p>
+<p align="center"><img src="docs/phones.png" alt="Kobul on a phone: a turn in progress, a 3×3 hand in Indonesian, and table chat" width="760"></p>
 
 ### Themes
 
@@ -80,7 +83,7 @@ Then open `http://localhost:8000`.
 | `lang.js` | All text in both languages |
 | `themes.css` | The themes |
 
-**How online play works:** the host's browser runs the game, and players exchange messages through two public MQTT servers. Cards that only one player may see are encrypted for that player. To use your own MQTT server, change `SERVERS` in `net.js`.
+**How online play works:** the host's browser runs the game, and players exchange messages through two public MQTT servers. Cards that only one player may see are encrypted for that player, but table and lobby chat are not, so don't share private details there. To use your own MQTT server, change `SERVERS` in `net.js`.
 
 ## Bahasa Indonesia
 

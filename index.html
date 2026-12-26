@@ -39,7 +39,7 @@ h1,h2{font-family:var(--head);font-weight:400;line-height:1.05;margin:0}
 .f u{position:absolute;right:7%;top:7%;width:27%;aspect-ratio:1;border-radius:50%;background:#0b3640;text-decoration:none;display:grid;place-items:center}
 .f u svg{width:68%;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="themes.css?v=53a5566f"></head><body>
+</style><link rel="stylesheet" href="themes.css?v=88baee26"></head><body>
 
 <style>
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
@@ -96,7 +96,8 @@ h1,h2{font-family:var(--head);font-weight:400;line-height:1.05;margin:0}
 .mute .on{display:none}
 </style>
 <header id="bar"><b><span id="where"></span></b>
-<div id="lang" role="group" aria-label="Language / Bahasa"><button data-l="en" lang="en" aria-label="English">EN</button><button data-l="id" lang="id" aria-label="Bahasa Indonesia">ID</button></div><button class="ic" id="bLook"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.600 0 2-1 1.500-2.200C12.800 17 14 16 15.500 16H18a3 3 0 0 0 3-3.500C20.500 7 16.500 3 12 3Z"/><path d="M7.500 12v.1M9.500 7.800v.1M14.500 7.800v.1"/></svg></button>
+<div id="lang" role="group" aria-label="Language / Bahasa"><button data-l="en" lang="en" aria-label="English">EN</button><button data-l="id" lang="id" aria-label="Bahasa Indonesia">ID</button></div><button class="ic" id="bChat" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4Z"/><path d="M8 9h8M8 12.300h5"/></svg><span id="unread" hidden></span></button>
+<button class="ic" id="bLook"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.600 0 2-1 1.500-2.200C12.800 17 14 16 15.500 16H18a3 3 0 0 0 3-3.500C20.500 7 16.500 3 12 3Z"/><path d="M7.500 12v.1M9.500 7.800v.1M14.500 7.800v.1"/></svg></button>
 <button class="ic" id="bRules" aria-label="How to play"><svg viewBox="0 0 24 24"><use href="#q"/></svg></button>
 <button class="ic" id="bSound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="on" d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg></button>
 <button class="ic" id="bLeave" aria-label="Leave table" hidden><svg viewBox="0 0 24 24"><use href="#x"/></svg></button>
@@ -112,12 +113,13 @@ h1,h2{font-family:var(--head);font-weight:400;line-height:1.05;margin:0}
 #fan .card{position:absolute;left:50%;bottom:0;margin-left:calc(var(--w)/-2);transform-origin:50% 150%;animation:bob 4s ease-in-out infinite alternate}
 @keyframes bob{to{translate:0 -7px}}
 .panel{background:#fff;border-radius:24px;padding:20px;box-shadow:0 18px 40px #0b364055}
-.panel label{font-weight:600;font-size:15px}
+.panel{position:relative;z-index:1}.panel label{font-weight:600;font-size:15px}
 input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:12px;background:#fff;padding:8px 12px;font-size:16px}
 #avs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin:10px 0 14px}
 #avs button{border:0;background:none;padding:3px;border-radius:12px;min-height:44px}
 #avs button[aria-pressed=true]{background:var(--sun);box-shadow:inset 0 0 0 2px var(--red)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wide{width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:9px}.row2{margin-top:12px}.row2 .wide{margin:0;padding-inline:10px}.wide svg{flex:none;width:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:14px}
 #code{text-transform:uppercase;font-weight:800;letter-spacing:.12em}
 #code::placeholder{letter-spacing:0;font-weight:400;text-transform:none}
@@ -137,8 +139,9 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 <label for="name" data-i="yname">Your name</label><input id="name" maxlength="14" autocomplete="off" data-p="yph">
 <div id="avs" role="group" aria-label="Choose your animal"></div>
 <div class="two"><button class="btn" id="bCreate" data-i="create">Create a table</button><button class="btn alt" id="bSolo" data-i="solo">Play with bots</button></div>
+<div class="two row2"><button class="btn alt wide" id="bTut"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5ZM7 11.500V16c2.500 2.500 7.500 2.500 10 0v-4.500M21 9v6"/></svg><span data-i="tutbtn"></span></button><button class="btn alt wide" id="bWins"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 5.500H3.500c0 3 1.500 4.500 4 5M17 5.500h3.500c0 3-1.500 4.500-4 5M12 14v3.500M8 20h8M9.500 17.500h5"/></svg><span id="winlbl"></span></button></div>
 <form class="join" id="fJoin"><input id="code" maxlength="4" autocomplete="off" aria-label="Table code" data-p="tcodeph"><button class="btn alt" data-i="join">Join</button></form>
-<p id="net" role="status" data-i="connecting">Connecting to the online lobby…</p><div id="tables"></div>
+<p id="net" role="status" data-i="connecting">Connecting to the online lobby…</p><div id="tables"></div><button class="btn alt wide" id="bLobby" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg><span id="lobbylast"></span></button>
 </section></main>
 
 <style>
@@ -223,6 +226,12 @@ body.play{background:#0b3640}
 #say{text-align:center;color:#fff;min-height:100px;position:relative;z-index:2;display:grid;align-content:start;justify-items:center;gap:8px}
 #msg{margin:0;font-weight:800;font-size:17px;line-height:1.25;text-wrap:balance}
 #last{margin:0;font-size:14px;color:#c5dad6;line-height:1.2}
+#say.tut{justify-self:center;width:min(100%,540px);background:#fff;border-radius:20px;padding:0 18px 14px;box-shadow:0 10px 30px #0003;min-height:128px;align-content:center}
+#say.tut .btn.alt{background:var(--mist)}#game.tut #emo{visibility:hidden}#game.tut #opp{--hh:min(15.500vh,200px)}#game.tut #mine{--hh:min(22vh,270px)}#game.tut #mid{--w:clamp(50px,min(17vw,9.500vh),96px)}
+@media(max-height:690px){#game.tut #opp{--hh:12.500vh}#game.tut #mine{--hh:18.500vh}:root #game.tut #mid{--w:clamp(44px,8vh,60px);min-height:calc(var(--w)*1.4 + 46px)}#game.tut #say{min-height:112px;padding-bottom:10px}}
+#say.tut #msg{color:#16272c!important;font-weight:600;font-size:16px;line-height:1.4;white-space:pre-line}#say.tut #msg::first-line{font-weight:800}#say.tut #last{display:none}
+#prog{justify-self:stretch;margin:12px 0 2px;height:6px;border-radius:3px;background:#00000014}#prog i{display:block;height:100%;border-radius:3px;background:var(--red);transition:width .5s cubic-bezier(.3,1,.4,1)}
+#bKob.now{animation:kob .7s ease-in-out infinite alternate}@keyframes kob{to{transform:scale(1.12)}}
 #btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 #btns .btn{min-height:44px;padding:7px 18px}
 #mine{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;--hh:min(26vh,290px);--hw:min(calc(100vw - 206px),340px)}
@@ -254,7 +263,7 @@ body.play{background:#0b3640}
 <section id="opp" aria-label="Other players"></section>
 <section id="mid" aria-label="Table">
 <button class="pile" id="deck"></button><button class="pile" id="held" tabindex="-1" aria-label="Drawn card"></button><button class="pile" id="disc"></button></section>
-<section id="say"><p id="msg" role="status"></p><p id="last"></p><div id="btns"></div></section>
+<section id="say"><div id="prog" hidden><i></i></div><p id="msg" role="status"></p><p id="last"></p><div id="btns"></div></section>
 <section id="mine" aria-label="Your hand"><button class="btn" id="bKob">Kobul!</button><div id="emo"></div></section>
 </main>
 <div id="fly" aria-hidden="true"></div><div id="boom" aria-hidden="true"></div><div id="mist" aria-hidden="true"></div>
@@ -275,6 +284,8 @@ dialog{border:0;border-radius:24px;padding:22px;max-width:600px;width:calc(100% 
 dialog::backdrop{background:#0b3640cc}
 dialog h2{font-size:30px;color:var(--red)}dialog h3{margin:16px 0 4px;font-size:17px}
 dialog p,dialog ul{margin:6px 0}
+.big{display:flex;align-items:baseline;gap:12px;margin:8px 0 12px}.big strong{font:400 64px/1 var(--head);font-weight:800;color:var(--red)}.big span{font-weight:600}
+dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-between;gap:12px;background:var(--mist);border-radius:12px;padding:9px 14px}dd{margin:0;font-weight:800;white-space:nowrap}dialog .note{font-size:14px;margin-top:12px}dialog .btn.alt{background:var(--mist)!important}#bWipe{box-shadow:none}
 #lkl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0 18px}
 #lkl button{border:3px solid transparent;border-radius:20px;background:var(--mist);padding:6px 6px 8px;font-weight:700;min-height:44px}
 #lkl button[aria-pressed=true]{border-color:var(--ink)}
@@ -285,14 +296,33 @@ dialog p,dialog ul{margin:6px 0}
 #toast{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:50;background:#fff;color:var(--ink);font-weight:600;border-radius:14px;padding:10px 18px;box-shadow:0 8px 24px #04161b66;width:max-content;max-width:calc(100% - 32px)}
 </style>
 <section id="res" hidden aria-live="polite"></section>
+<style>
+#bChat{position:relative}#unread{position:absolute;right:1px;top:3px;min-width:19px;height:19px;border-radius:10px;background:#e5243b;color:#fff;font:800 13px/19px Figtree,sans-serif;padding:0 5px}
+#lobbylast{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}#bLobby svg{flex:none}
+#chat{position:fixed;z-index:26;right:14px;top:64px;bottom:14px;width:320px;background:#fff;color:#16272c;border-radius:22px;box-shadow:0 18px 50px #00000040;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#chat header{display:flex;align-items:center;padding:8px 6px 4px 18px}#chat h2{font-size:21px;color:#16272c;margin-right:auto}
+#log{overflow-y:auto;overscroll-behavior:contain;padding:6px 14px;display:flex;flex-direction:column;gap:8px}
+#log::before{content:"";flex:1}#log p.no{margin:0;text-align:center;color:#4c5f64;font-size:15px;padding:14px}
+.ms{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:end}.ms .av{width:32px}
+.ms div{background:var(--mist);border-radius:14px 14px 14px 4px;padding:6px 11px;justify-self:start;max-width:100%;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
+.ms button{display:block;border:0;background:none;padding:0;font-size:13px;font-weight:700;color:#4c5f64}
+.ms.me{grid-template-columns:minmax(0,1fr)}.ms.me div{justify-self:end;background:var(--ink);color:#fff;border-radius:14px 14px 4px 14px}
+#fChat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 12px 12px}#fChat .btn{padding:8px 16px}#fChat input{background:var(--mist);border-color:transparent;color:#16272c}#fChat .btn{color:#fff;background:var(--ink);box-shadow:none}
+.pop.say{white-space:normal;width:max-content;max-width:190px;font-weight:600;font-size:14px;line-height:1.25;text-align:center;overflow-wrap:anywhere;animation-duration:5s}
+@media(max-width:700px){#chat{left:0;right:0;width:auto;top:auto;bottom:0;height:min(46%,350px);border-radius:22px 22px 0 0}}
+@media(max-width:480px){#bar .ic{width:34px}#lang button{min-width:29px}#lang{padding:3px 2px}}
+</style>
+<section id="chat" hidden><header><h2 id="chatT"></h2><button class="ic" id="bChatX"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></header><div id="log" role="log"></div>
+<form id="fChat"><input id="say1" maxlength="120" autocomplete="off" enterkeyhint="send"><button class="btn" data-i="sendmsg"></button></form></section>
 <div id="toast" role="alert" hidden></div>
+<dialog id="statsD"><h2 data-i="wTitle"></h2><div id="sbody"></div><p data-i="wNote" class="note"></p><div class="acts" style="margin-top:16px"><button class="btn" id="bStatsX" data-i="done"></button><button class="btn alt" id="bWipe"></button></div></dialog>
 <dialog id="looks"><h2 data-i="looks"></h2><p data-i="looksub"></p><div id="lkl"></div><button class="btn" id="bLookX" data-i="done"></button></dialog>
 <dialog id="rules"><div id="rtext"></div>
 <button class="btn" id="bClose" style="margin-top:12px" data-i="got">Got it</button></dialog>
 
 <script src="mqtt.min.js?v=c73b6ade"></script>
 <script src="net.js?v=ba9196ac"></script>
-<script src="engine.js?v=4c0bc804"></script>
-<script src="lang.js?v=2ef2cfbd"></script>
-<script src="app.js?v=17e2849b"></script>
+<script src="engine.js?v=1b41f6ba"></script>
+<script src="lang.js?v=8d38b065"></script>
+<script src="app.js?v=e08ba833"></script>
 </body></html>

@@ -107,13 +107,6 @@ class Game {
         const c = this.pull(); if (c == null) { this.reveal(); return true; }   // no cards left anywhere
         this.drawn = c; this.log('draw', { p: i }); this.to('drawn'); return true;
       }
-      case 'take': {
-        if (ph !== 'draw' || !my || !has(a.s) || a.c !== this.top()) return false;
-        const x = this.disc.pop(), old = p.hand[a.s];
-        p.hand[a.s] = x; this.forget(i, a.s);
-        this.ps.forEach((_, j) => this.learn(j, i, a.s));           // everyone saw it go in
-        this.discard(old); this.log('take', { p: i, s: a.s, c: old, x }); this.next(); return true;
-      }
       case 'swap': {
         if (ph !== 'drawn' || !my || !has(a.s)) return false;
         const old = p.hand[a.s];
@@ -178,8 +171,6 @@ class Game {
       const sum = mine.reduce((a, s) => a + this.est(i, s), 0);
       const bold = Math.floor(this.age / (this.ps.length * 5));     // long rounds make bots bolder
       if (!noCall && this.callable() && unknown.length < peeksFor(this.o.cards) + bold && sum <= (4 + rnd(4) + bold * 2) * this.o.cards / 4) return do_({ t: 'call' });
-      const t = this.top();
-      if (mine.length && val(t) <= 4 && this.est(i, worst) - val(t) >= 3) return do_({ t: 'take', s: worst, c: t });
       return do_({ t: 'draw' });
     }
     if (this.phase === 'drawn') {
