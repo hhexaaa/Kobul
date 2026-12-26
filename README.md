@@ -45,7 +45,7 @@ Everyone gets a block of face-down cards. You peek at a few of them once, then r
 
 **Snap** at any time, even when it isn't your turn: drag one of your cards onto the discard pile if it has the same rank as the top card. The first correct snap gets rid of that card. A wrong snap costs you a penalty card.
 
-**Call Kobul** at any time to end the round. Every card flips over. If nobody is lower than you, you score 0. If somebody is, you score your total plus 10. Everyone else scores their own total, and the lowest score wins the match.
+**Call Kobul** at any time to end the round. Every card flips over. If your total is the lowest, you score 0. If somebody is lower or ties with you, you score your total plus 10. Everyone else scores their own total, and the lowest score wins the match.
 
 ## Screenshots
 

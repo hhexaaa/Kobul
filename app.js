@@ -275,7 +275,7 @@ function play(e, R, oldSec, oldV) {
   return 0;
 }
 function total(q) {
-  const el = seatEl(q); if (V?.phase !== 'reveal' || !el || el.querySelector('.sum')) return; const d = document.createElement('div'), n = +V.res.tot[q]; d.className = 'sum' + (n === V.res.low ? ' low' : ''); d.textContent = n; el.append(d); tone(500 + q * 70, 0, .1);
+  const el = seatEl(q); if (V?.phase !== 'reveal' || !el || el.querySelector('.sum')) return; const d = document.createElement('div'), n = +V.res.tot[q]; d.className = 'sum' + (n === V.res.low && (q !== V.caller || V.res.won) ? ' low' : ''); d.textContent = n; el.append(d); tone(500 + q * 70, 0, .1);
   if (!still()) d.animate([{ scale: 0 }, { scale: 1.18, offset: .6 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
 }
 function count(e, a, b) { if (still() || a === b) { e.textContent = b; return; } const t0 = performance.now(), f = t => { const k = Math.min(1, (t - t0) / 700); e.textContent = Math.round(a + (b - a) * out(k)); if (k < 1 && e.isConnected) requestAnimationFrame(f); }; e.textContent = a; requestAnimationFrame(f); }
@@ -362,11 +362,11 @@ let shownAt = 0;
 function tickDown() { const e = $('cd'); if (e) e.textContent = L('nextin', Math.max(0, Math.ceil((shownAt + NEXT_MS - Date.now()) / 1000))); }
 setInterval(tickDown, 500);
 function results() {
-  if (V?.phase !== 'reveal') return; const r = V.res, first = $('res').hidden, host = !!G, cl = V.caller, won = cl >= 0 && r.tot[cl] === r.low;
-  const ord = V.ps.map((_, i) => i).sort((a, b) => r.over ? V.ps[a].score - V.ps[b].score : r.tot[a] - r.tot[b]);
-  const title = r.over ? (r.win.includes(ME) ? L('winMe') : L('winO', r.win.map(nm).join(L('and')), r.win.length > 1)) : cl < 0 ? L('empty') : cl === ME ? L(won ? 'cMeY' : 'cMeN') : L(won ? 'cOY' : 'cON', V.ps[cl].name);
+  if (V?.phase !== 'reveal') return; const r = V.res, first = $('res').hidden, host = !!G, cl = V.caller, won = !!r.won;
+  const ord = V.ps.map((_, i) => i).sort((a, b) => r.over ? V.ps[a].score - V.ps[b].score || r.win.includes(b) - r.win.includes(a) : r.tot[a] - r.tot[b] || (a === cl) - (b === cl));
+  const title = r.over ? (r.win.includes(ME) ? L('winMe') : L('winO', r.win.map(nm).join(L('and')), r.win.length > 1)) : cl < 0 ? L('empty') : cl === ME ? L(won ? 'cMeY' : r.tot[cl] === r.low ? 'cTie' : 'cMeN') : L(won ? 'cOY' : r.tot[cl] === r.low ? 'cOTie' : 'cON', V.ps[cl].name);
   const star = V.ps[r.over ? r.win[0] : ord[0]];
-  $('res').innerHTML = `<div class="hd">${av(star?.av)}<h2>${esc(title)}</h2></div><ol>${ord.map((i, k) => { const p = V.ps[i]; return `<li style="animation-delay:${first ? .15 + k * .09 : 0}s" class="${(r.over ? r.win.includes(i) : r.tot[i] === r.low) ? 'w' : ''}">${av(p.av)}<div><b>${esc(nm(i))}</b><span>${p.h.filter(okc).map(c => RN[rank(c) - 1]).join(' ') || L('nocards')} = ${+r.tot[i]}</span></div><em>${r.add[i] >= 0 ? '+' : ''}${+r.add[i]}<small>${i === cl ? L(won ? 'rCalled' : 'rExtra') : L('rRound')}</small></em><strong><span data-n="${i}">${+p.score}</span><small>${L('total')}</small></strong></li>`; }).join('')}</ol><div class="acts">${host ? `<button class="btn" id="bNext">${L(r.over ? 'newmatch' : 'nextround')}</button>` : r.over ? `<p>${L('waithost')}</p>` : ''}<button class="btn alt" id="bHide">${L('seetable')}</button>${r.over ? (tut || ME < 0 ? '' : `<p>${esc(L('winsN', wins(stats())))}</p>`) : '<p id="cd"></p>'}</div>`; tickDown();
+  $('res').innerHTML = `<div class="hd">${av(star?.av)}<h2>${esc(title)}</h2></div><ol>${ord.map((i, k) => { const p = V.ps[i]; return `<li style="animation-delay:${first ? .15 + k * .09 : 0}s" class="${(r.over ? r.win.includes(i) : r.tot[i] === r.low && (i !== cl || won)) ? 'w' : ''}">${av(p.av)}<div><b>${esc(nm(i))}</b><span>${p.h.filter(okc).map(c => RN[rank(c) - 1]).join(' ') || L('nocards')} = ${+r.tot[i]}</span></div><em>${r.add[i] >= 0 ? '+' : ''}${+r.add[i]}<small>${i === cl ? L(won ? 'rCalled' : 'rExtra') : L('rRound')}</small></em><strong><span data-n="${i}">${+p.score}</span><small>${L('total')}</small></strong></li>`; }).join('')}</ol><div class="acts">${host ? `<button class="btn" id="bNext">${L(r.over ? 'newmatch' : 'nextround')}</button>` : r.over ? `<p>${L('waithost')}</p>` : ''}<button class="btn alt" id="bHide">${L('seetable')}</button>${r.over ? (tut || ME < 0 ? '' : `<p>${esc(L('winsN', wins(stats())))}</p>`) : '<p id="cd"></p>'}</div>`; tickDown();
   if (first) $('res').querySelectorAll('[data-n]').forEach(e => { const i = +e.dataset.n; e.style.fontSize = 'inherit'; count(e, V.ps[i].score - r.add[i], V.ps[i].score); });
   $('res').hidden = false; $('bHide').onclick = () => { $('res').hidden = true; resTimer = setTimeout(results, 5000); };
   if (host) $('bNext').onclick = nextRound;
@@ -380,7 +380,7 @@ const stats = () => { const s = store('k-stats', undefined, localStorage); retur
 const wins = s => s.on.w + s.bot.w;
 function record(v) {       // called once per finished round; the ids stop a page reload from counting it twice
   if (tut || ME < 0 || !v.res) return; const s = stats(), id = [solo ? 'bots' : code, v.stamp, ...v.ps.map(p => p.score)].join(); if (s.lastR === id) return; s.lastR = id;
-  if (v.caller === ME) { s.calls++; if (v.res.tot[ME] === v.res.low) s.good++; }
+  if (v.caller === ME) { s.calls++; if (v.res.won) s.good++; }
   if (v.res.over) { const k = solo ? s.bot : s.on; k.p++; if (v.res.win.includes(ME)) { k.w++; s.run++; s.best = Math.max(s.best, s.run); } else s.run = 0; }
   store('k-stats', s, localStorage); drawWins();
 }

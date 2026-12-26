@@ -77,11 +77,14 @@ class Game {
   reveal() {
     const tot = this.ps.map(p => p.hand.reduce((a, c) => a + (c == null ? 0 : val(c)), 0));
     const low = Math.min(...tot);
-    const add = tot.map((t, i) => i !== this.caller ? t : t === low ? Math.min(0, t) : t + CALL_PENALTY);
+    const won = this.caller >= 0 && tot.every((t, i) => i === this.caller || t > tot[this.caller]);   // a tie counts against the caller
+    const add = tot.map((t, i) => i !== this.caller ? t : won ? Math.min(0, t) : t + CALL_PENALTY);
     this.ps.forEach((p, i) => p.score += add[i]);
     const over = !this.o.target || this.ps.some(p => p.score >= this.o.target);
     const best = Math.min(...this.ps.map(p => p.score));
-    this.res = { tot, add, low, over, win: this.ps.map((p, i) => i).filter(i => this.ps[i].score === best) };
+    let win = this.ps.map((p, i) => i).filter(i => this.ps[i].score === best);
+    if (win.length > 1) win = win.filter(i => i !== this.caller);        // same rule if the match itself is tied
+    this.res = { tot, add, low, won, over, win };
     this.snapOpen = false; this.log('reveal'); this.to('reveal');
   }
 

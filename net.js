@@ -39,5 +39,14 @@ let lobby = null; const opened = new Promise(ok => {
 });
 addEventListener('pagehide', () => rooms.forEach(r => r._bye())); addEventListener('pageshow', e => e.persisted && rooms.forEach(r => r._push())); document.addEventListener('visibilitychange', () => rooms.forEach(r => r._push()));
 window.KOBUL_SITE = true;
+/* Pages left open pick up a new version by themselves: checked on opening, on coming back to the tab and every
+   two minutes, but it only reloads on the home screen, never in the middle of a game or while typing. */
+const MINE = document.querySelector('meta[name="kobul-version"]')?.content || ''; let fresh = '';
+async function look() { if (!MINE || document.hidden) return; try { const t = (await (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim(); if (/^[0-9a-f]{12}$/.test(t) && t !== MINE) fresh = t; } catch {} }
+setInterval(() => {
+  if (!fresh || document.getElementById('home').hidden || document.querySelector('dialog[open]') || document.activeElement?.matches('input,select')) return;
+  try { if (sessionStorage.getItem('k-fresh') === fresh) return; sessionStorage.setItem('k-fresh', fresh); } catch { return; } location.reload();
+}, 1500);
+look(); setInterval(look, 120000); document.addEventListener('visibilitychange', look);
 window.claude = { use: async n => { if (n !== 'room' || !(await opened)) return null; if (!lobby) { lobby = makeRoom('lobby'); lobby.join = async x => rooms.get(x) || makeRoom(x); } return lobby; } };
 }
