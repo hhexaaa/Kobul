@@ -44,7 +44,7 @@ class Game {
     for (const p of this.ps) { p.hand = this.deck.splice(-each); p.mem = {}; p.ready = false; p.peeked = []; }
     this.disc = [this.deck.pop()]; this.discN++;
     this.turn = (this.first + this.round - 1) % this.ps.length;
-    this.caller = -1; this.drawn = null; this.pw = null; this.look = null; this.snapOpen = false; this.missed = []; this.res = null;
+    this.caller = -1; this.drawn = null; this.pw = null; this.look = null; this.snapOpen = false; this.missed = []; this.give = null; this.res = null;
     this.age = 0; this.log('deal'); this.to('peek');
     return true;
   }
@@ -62,7 +62,7 @@ class Game {
   }
   /* Anyone can call Kobul at any moment, on any player's turn. It ends the round at once: phase 'called' is only
      the pause for the banner, after which the host's page runs reveal(). */
-  callable() { return this.caller < 0 && ['draw', 'drawn', 'power', 'look'].includes(this.phase); }
+  callable() { return this.caller < 0 && !this.give && ['draw', 'drawn', 'power', 'look'].includes(this.phase); }
   open(i) { return i !== this.caller && this.ps[i].hand.some(c => c != null); }
   usable(pw, i) {
     const other = this.ps.some((p, j) => j !== i && this.open(j)), own = this.ps[i].hand.some(c => c != null);
@@ -93,6 +93,7 @@ class Game {
     const i = this.idx(id), p = this.ps[i], ph = this.phase, my = i === this.turn;
     if (!p || !a) return false;
     const has = s => Number.isInteger(s) && p.hand[s] != null;
+    if (this.give && a.t !== 'give') return false;       // the table waits until the snapper has handed over a card
     switch (a.t) {
       case 'peek':
         if (ph !== 'peek' || p.ready || p.peeked.length >= peeksFor(this.o.cards) || p.peeked.includes(a.s) || !has(a.s)) return false;
@@ -143,18 +144,27 @@ class Game {
         }
         this.log('bswap', { p: i, s: a.s, q: a.q, r: a.r }); this.next(); return true;
       }
-      case 'snap': {
-        if (!this.snapOpen || !['draw', 'drawn', 'power', 'look'].includes(ph) || i === this.caller || !has(a.s) || a.c !== this.top() || this.missed.includes(i)) return false;
-        const c = p.hand[a.s];
+      case 'give': {
+        const g = this.give; if (!g || g.p !== i || !has(a.s)) return false;
+        this.ps[g.q].hand[g.s] = p.hand[a.s]; p.hand[a.s] = null;
+        for (const x of this.ps) { const v = x.mem[i + ':' + a.s]; delete x.mem[i + ':' + a.s]; delete x.mem[g.q + ':' + g.s]; if (v != null) x.mem[g.q + ':' + g.s] = v; }
+        this.give = null; this.log('give', { p: i, s: a.s, q: g.q, r: g.s }); return true;
+      }
+      case 'snap': {        // your own card, or anyone else's (a.q)
+        const k = a.q == null ? i : a.q, q = this.ps[k];
+        if (!this.snapOpen || !['draw', 'drawn', 'power', 'look'].includes(ph) || !q || !Number.isInteger(a.s) || q.hand[a.s] == null || !p.hand.some(x => x != null) || a.c !== this.top() || this.missed.includes(i)) return false;
+        const c = q.hand[a.s];
         if (rank(c) === rank(this.top())) {
-          p.hand[a.s] = null; this.forget(i, a.s); this.disc.push(c); this.discN++; this.snapOpen = false;
-          this.log('snap', { p: i, s: a.s, c });
+          q.hand[a.s] = null; this.forget(k, a.s); if (k !== i) this.give = { p: i, q: k, s: a.s };
+          if (this.look && this.look[0] === k && this.look[1] === a.s) this.look = [k, -1];   /* it was being looked at */
+          this.disc.push(c); this.discN++; this.snapOpen = false;
+          this.log('snap', { p: i, q: k, s: a.s, c });
         } else {
           this.missed.push(i);
           let z = p.hand.indexOf(null); if (z < 0) z = p.hand.length < MAX_HAND ? p.hand.length : -1;
           const x = z < 0 ? null : this.pull();
           if (x == null) { z = -1; p.score += FULL_PENALTY; } else p.hand[z] = x;   // no room left: points instead
-          this.log('miss', { p: i, s: a.s, z });
+          this.log('miss', { p: i, q: k, s: a.s, z });
         }
         return true;
       }
@@ -200,17 +210,23 @@ class Game {
     return false;
   }
   snapSlot(i) {
-    if (!this.snapOpen || i === this.caller || this.missed.includes(i)) return -1;
-    const m = this.ps[i].mem, r = rank(this.top());
-    const s = this.slots(i).find(s => m[i + ':' + s] != null && rank(m[i + ':' + s]) === r);
-    return s == null || val(this.ps[i].hand[s]) < 0 ? -1 : s;
+    /* a match this bot knows about, as [player, slot]: its own first, then another player's if it has something bad to give */
+    if (!this.snapOpen || this.missed.includes(i) || !this.slots(i).length) return null;
+    const m = this.ps[i].mem, r = rank(this.top()), hit = j => this.slots(j).find(s => m[j + ':' + s] != null && rank(m[j + ':' + s]) === r && val(m[j + ':' + s]) >= 0);
+    const s = hit(i); if (s != null) return [i, s];
+    if (this.slots(i).some(x => this.est(i, x) > 6)) for (let j = 0; j < this.ps.length; j++) if (j !== i) { const x = hit(j); if (x != null) return [j, x]; }
+    return null;
+  }
+  autoGive() {
+    const i = this.give.p, s = this.slots(i).sort((a, b) => this.est(i, b) - this.est(i, a))[0];
+    return this.act(this.ps[i].id, { t: 'give', s });
   }
 
   /* --- what may leave the host --- */
   view() {
     const r = this.phase === 'reveal';
     return {
-      o: this.o, round: this.round, phase: this.phase, stamp: this.stamp, turn: this.turn, caller: this.caller, pw: this.pw, look: this.look, cc: this.callable(),
+      o: this.o, round: this.round, phase: this.phase, stamp: this.stamp, turn: this.turn, caller: this.caller, pw: this.pw, look: this.look, cc: this.callable(), give: this.give,
       deck: this.deck.length, disc: this.disc.slice(-4), snap: this.snapOpen, n: this.n, ev: this.ev,
       ps: this.ps.map(p => ({ id: p.id, name: p.name, av: p.av, bot: p.bot, gone: p.gone, score: p.score, r: p.ready, pk: this.phase === 'peek' && !p.ready ? p.peeked : [], h: r ? p.hand : p.hand.map(c => c == null ? 0 : 1) })),
       res: this.res

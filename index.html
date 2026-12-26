@@ -5,7 +5,7 @@
 <meta name="description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
 <meta property="og:title" content="Kobul card game">
 <meta property="og:description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
-<meta name="kobul-version" content="669701e26582">
+<meta name="kobul-version" content="6bbcc6b75a1b">
 <meta name="theme-color" content="#0b3640">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='8' fill='%23e8412a' stroke='%23ffd9b8' stroke-width='4'/%3E%3Cpath d='M20 38c-6 0-6-9 1-9 0-9 13-10 15-3 3-6 14-3 12 4 6 0 6 8 0 8Z' fill='%23ffd9b8'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.look=JSON.parse(localStorage.getItem("k-look"))||"dawn"}catch{document.documentElement.dataset.look="dawn"}</script>
@@ -217,8 +217,8 @@ body.play{background:#0b3640}
 .pile>.card{position:absolute;inset:0}
 #deck>.card:nth-child(1){transform:translate(5px,5px)}#deck>.card:nth-child(2){transform:translate(2.5px,2.5px)}
 .pile small{position:absolute;top:calc(100% + 9px);left:-20px;right:-20px;text-align:center;font-size:13px;font-weight:600}
-#mine .slot,#held.full{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#mine .slot:has(.card),#held.full{cursor:grab}.dragging,.dragging *{cursor:grabbing!important}
+#mine .slot,#opp .slot,#held.full{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#mine .slot:has(.card),#game:has(#disc.open) .slot:has(.card),#held.full{cursor:grab}.dragging,.dragging *{cursor:grabbing!important}
 #disc.open small{color:#ffd35c;font-weight:800}
 .dragging #disc::after{content:"";position:absolute;inset:-7px;border-radius:calc(var(--w)*.17);border:3px dashed #ffd35c;box-shadow:none;animation:none}
 #disc.drop{transform:scale(1.1)}.dragging #disc.drop::after{border-style:solid;background:#ffd35c44}
@@ -323,7 +323,7 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 
 <script src="mqtt.min.js?v=c73b6ade"></script>
 <script src="net.js?v=948b0ee0"></script>
-<script src="engine.js?v=85332669"></script>
-<script src="lang.js?v=e23c953e"></script>
-<script src="app.js?v=d0d980e6"></script>
+<script src="engine.js?v=7f430779"></script>
+<script src="lang.js?v=3778f008"></script>
+<script src="app.js?v=246d6bc9"></script>
 </body></html>

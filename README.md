@@ -43,7 +43,10 @@ Everyone gets a block of face-down cards. You peek at a few of them once, then r
 | Black K | See another player's card, then swap it if you want | 13 |
 | Red K | None | −1 |
 
-**Snap** at any time, even when it isn't your turn: drag one of your cards onto the discard pile if it has the same rank as the top card. The first correct snap gets rid of that card. A wrong snap costs you a penalty card.
+**Snap** at any time, even when it isn't your turn: drag a card onto the discard pile if it has the same rank as the top card. The first correct snap counts, and a wrong one costs you a penalty card.
+
+- **Your own card:** you get rid of it.
+- **Another player's card:** it goes, and you give them one of your cards in its place.
 
 **Call Kobul** at any time to end the round. Every card flips over. If your total is the lowest, you score 0. If somebody is lower or ties with you, you score your total plus 10. Everyone else scores their own total, and the lowest score wins the match.
 

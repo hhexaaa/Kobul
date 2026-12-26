@@ -111,7 +111,8 @@ function slotAct(q, s) {
   const p = V.ps[q]; if (!p?.h[s] && p?.h[s] !== 0 || (V.phase !== 'reveal' && !p.h[s]) || ME < 0) return;
   if (tut && !tutSlot(q, s)) return;
   const mine = q === ME, my = V.turn === ME, ph = V.phase;
-  if (ui.snap) return mine ? () => { ui.snap = false; send({ t: 'snap', s, c: top_() }); refresh(); } : null;
+  if (V.give) return V.give.p === ME && mine ? () => send({ t: 'give', s }) : null;
+  if (ui.snap) return () => { ui.snap = false; send({ t: 'snap', q, s, c: top_() }); refresh(); };
   if (ph === 'peek') return mine && !p.r && p.pk.length < peeksFor(V.o.cards) && !p.pk.includes(s) ? () => send({ t: 'peek', s }) : null;
   if (!my) return;
   if (ph === 'drawn' && mine) return () => send({ t: 'swap', s });
@@ -126,7 +127,7 @@ const canSnap = () => V.snap && ME >= 0 && ME !== V.caller && ['draw', 'drawn', 
 function refresh() {
   if (!V || mode !== 'game') return;
   const ph = V.phase, my = V.turn === ME, act_ = !['peek', 'called', 'reveal'].includes(ph);
-  if (!canSnap()) ui.snap = false; if (!(my && ph === 'power')) ui.pick = null;
+  if (!canSnap()) ui.snap = false; if (!(my && ph === 'power') || (ui.pick != null && !V.ps[ME].h[ui.pick])) ui.pick = null;
   $('game').classList.toggle('snapping', !!ui.snap);
   V.ps.forEach((p, q) => {
     const el = seatEl(q); if (!el) return; el.classList.toggle('turn', act_ && V.turn === q); el.classList.toggle('lock', V.caller === q && ph !== 'reveal'); el.classList.toggle('gone', !!p.gone);
@@ -147,9 +148,9 @@ function refresh() {
     if (q !== ME) { const h = el.querySelector('.opp-held'), on = ph === 'drawn' && V.turn === q; if (on !== !!h.firstChild) h.replaceChildren(...(on ? [mk(null)] : [])); }
   });
   const dk = $('deck'); if (dk.querySelectorAll('.card').length !== Math.min(3, V.deck)) { dk.replaceChildren(...Array.from({ length: Math.min(3, V.deck) }, () => mk(null)), document.createElement('small')); }
-  if (!dk.lastChild) dk.append(document.createElement('small')); dk.lastChild.textContent = L('left', V.deck); dk.setAttribute('aria-label', L('aDeck')); dk.classList.toggle('can', my && ph === 'draw' && !ui.snap && (!tut || STEPS[V.tut]?.t === 'draw'));
+  if (!dk.lastChild) dk.append(document.createElement('small')); dk.lastChild.textContent = L('left', V.deck); dk.setAttribute('aria-label', L('aDeck')); dk.classList.toggle('can', my && ph === 'draw' && !ui.snap && !V.give && (!tut || STEPS[V.tut]?.t === 'draw'));
   const ds = $('disc'), key = lang + V.disc.join(); if (ds.dataset.v !== key) { ds.dataset.v = key; const l = document.createElement('small'); l.textContent = L('discards'); const cs = V.disc.map(c => mk(c, true)); cs.forEach((e, i) => e.style.transform = `rotate(${rotOf(V.disc[i])}deg)`); ds.replaceChildren(...cs, l); }
-  ds.setAttribute('aria-label', L('aDisc', RN[rank(top_()) - 1])); ds.classList.toggle('can', my && !ui.snap && ph === 'drawn' && (!tut || STEPS[V.tut]?.t === 'toss'));
+  ds.setAttribute('aria-label', L('aDisc', RN[rank(top_()) - 1])); ds.classList.toggle('can', my && !ui.snap && !V.give && ph === 'drawn' && (!tut || STEPS[V.tut]?.t === 'toss'));
   const hd = $('held'), mine = my && ph === 'drawn'; hd.classList.toggle('full', mine); const pwr = ph === 'power' && ['own', 'spy', 'see', 'swap'].includes(V.pw) ? V.pw : ''; if (hd.dataset.p !== pwr) { hd.dataset.p = pwr; hd.innerHTML = pwr ? `<span class="pwr"><svg viewBox="0 0 24 24"><use href="#${pwr}"/></svg></span>` : ''; }
   if (!mine) { if (!pwr) hd.replaceChildren(); } else if (!hd.firstChild) hd.append(mk(SEC?.held, okc(SEC?.held))); else setC(hd.firstChild, SEC?.held, okc(SEC?.held));
   ds.lastChild.textContent = L(canSnap() ? 'snapHere' : 'discards'); ds.classList.toggle('open', canSnap() && (!tut || STEPS[V.tut]?.t === 'snap'));
@@ -164,6 +165,7 @@ function say() {
   const ph = V.phase, my = V.turn === ME, p = V.ps[V.turn], m = V.ps[ME], b = [];
   let t = '';
   if (ME < 0) t = L(ph === 'reveal' ? 'over' : 'watch');
+  else if (V.give) t = V.give.p === ME ? L('giveMe', V.ps[V.give.q].name) : L('giveO', V.ps[V.give.p].name, V.give.q === ME ? L('youObj') : V.ps[V.give.q].name);
   else if (ui.snap) { t = L('which', RN[rank(top_()) - 1]); b.push([L('cancel'), () => { ui.snap = false; refresh(); }, 1]); }
   else if (ph === 'peek') { if (m.r) t = L('waitothers'); else if (m.pk.length < peeksFor(V.o.cards)) t = L('peekn', peeksFor(V.o.cards) - m.pk.length); else { t = L('rem2'); b.push([L('irem'), () => send({ t: 'ready' })]); } }
   else if (ph === 'called') t = L('eCall', nm(V.caller));
@@ -183,7 +185,7 @@ function say() {
 const nm = q => q === ME ? L('you2') : V.ps[q]?.name ?? '';
 function story(e) {
   const w = nm(e.p), to = e.q === ME ? L('youObj') : nm(e.q);
-  switch (e.t) { case 'look': return e.q === e.p ? L('eLookOwn', w, e.p === ME) : e.q === ME ? L('eLookYou', w) : L('eLook', w, to); case 'bswap': return L('eBswap', w, to); case 'snap': return L('eSnap', w, RN[rank(e.c || 0) - 1]); case 'reveal': return ''; }
+  switch (e.t) { case 'look': return e.q === e.p ? L('eLookOwn', w, e.p === ME) : e.q === ME ? L('eLookYou', w) : L('eLook', w, to); case 'bswap': return L('eBswap', w, to); case 'snap': return e.q == null || e.q === e.p ? L('eSnap', w, RN[rank(e.c || 0) - 1]) : L('eSnapO', w, to, RN[rank(e.c || 0) - 1]); case 'give': return L('eGive', w, to); case 'reveal': return ''; }
   const k = 'e' + String(e.t).charAt(0).toUpperCase() + String(e.t).slice(1); return TX.en[k] ? L(k, w) : '';
 }
 
@@ -251,7 +253,7 @@ function riffle(at, delay) {
 }
 /* Plays one event. Returns how long the table is busy with it, in ms. */
 function play(e, R, oldSec, oldV) {
-  const S_ = k => slotEl(...k.split(':')), G_ = k => geo(S_(k)) || R[k], mine = e.p === ME, ds = $('disc'), at = e.p + ':' + e.s, isTop = top_() === e.c, cs = ds.querySelectorAll('.card'), dT = isTop ? cs[cs.length - 1] : null;
+  const S_ = k => slotEl(...k.split(':')), G_ = k => geo(S_(k)) || R[k], mine = e.p === ME, ds = $('disc'), at = (['snap', 'miss'].includes(e.t) ? e.q ?? e.p : e.p) + ':' + e.s, isTop = top_() === e.c, cs = ds.querySelectorAll('.card'), dT = isTop ? cs[cs.length - 1] : null;
   const toDisc = (from, o) => fly(from, geo(ds), { c: e.c, dest: dT, r1: rotOf(e.c), ...o });
   switch (e.t) {
     case 'deal': {
@@ -268,6 +270,7 @@ function play(e, R, oldSec, oldV) {
     case 'look': S.flip(); return 380;
     case 'bswap': { const b = e.q + ':' + e.r; S.flip(); S.flip(.25); fly(R[at], G_(b), { dest: S_(b), dur: 900, bend: 60, lift: 30 }); const sc = mine ? oldSec?.c?.[b] : null; fly(R[b], G_(at), { c: sc, flip: [okc(sc) ? 1 : 0, 0], dest: S_(at), dur: 900, bend: 60, lift: 30 }); setTimeout(() => { ring(G_(at)); ring(G_(b)); }, 900); return 1000; }
     case 'snap': S.snap(); toDisc(R[at], { flip: [0, 1], dur: 400, ease: inn, lift: 50, quiet: 1, land: () => { burst(geo(ds)); shake($('game'), 7); } }); pop(e.p, L('snap')); return 700;
+    case 'give': { const b = e.q + ':' + e.r; S.flip(.1); fly(R[at], G_(b), { dest: S_(b), dur: 720, bend: 40, lift: 40, land: () => ring(G_(b)) }); return 800; }
     case 'miss': S.bad(); if (mine && R[at] && Math.hypot(R[at].x - G_(at).x, R[at].y - G_(at).y) > 20) fly(R[at], G_(at), { dest: S_(at), dur: 380, lift: 10, ease: out, land: () => shake(S_(at), 7) }); else shake(S_(at), 7); if (e.z >= 0) { const z = e.p + ':' + e.z; fly(R.deck, G_(z), { dest: S_(z), delay: 380 }); } pop(e.p, L('oops')); return 950;
     case 'call': S.call(); boom('Kobul!', mine ? L('boomMe') : L('boomO', V.ps[e.p].name)); return 1700;
     case 'reveal': V.ps.forEach((p, q) => { p.h.forEach((x, s) => x != null && S.flip(q * .28 + s * Math.min(.09, .5 / p.h.length) + .5)); setTimeout(() => total(q), 1050 + q * 280); }); return 600;
@@ -305,7 +308,7 @@ function dragBack() { if (!drag) return; const p = dragGeo(), d = drag; dragOff(
 function dragDrop() {
   const d = drag, onDisc = near($('disc'), d.tx, d.ty, 34); let a = null;
   if (d.held) { if (onDisc) a = { t: 'toss' }; else { const el = [...document.querySelectorAll('#mine .slot')].find(e => e.firstChild && near(e, d.tx, d.ty, 4)); if (el) a = { t: 'swap', s: +el.dataset.k.split(':')[1] }; } }
-  else if (onDisc) { if (!canSnap()) toast(L('snapNo')); else if (topAt < d.t0 || Date.now() - topAt > 500) a = { t: 'snap', s: d.s, c: top_() }; }   // the pile changed under your hand: no penalty
+  else if (onDisc) { if (!canSnap()) toast(L('snapNo')); else if (topAt < d.t0 || Date.now() - topAt > 500) a = { t: 'snap', q: d.q, s: d.s, c: top_() }; }   // the pile changed under your hand: no penalty
   if (!a) return dragBack();
   if (onDisc) { const p = geo($('disc')); d.tx = p.x - d.ox; d.ty = p.y - d.oy; } d.wait = true; d.tm = setTimeout(dragBack, 2500); send(a);
 }
@@ -318,8 +321,8 @@ function dragView(v, fresh) {
   let d = null; const game = $('game');
   game.addEventListener('pointerdown', e => {
     d = null; if (drag || e.button || !V || ME < 0 || !['draw', 'drawn', 'power', 'look'].includes(V.phase)) return;
-    const s = e.target.closest('#mine .slot'), h = e.target.closest('#held');
-    if (s?.firstChild && !s.querySelector('.bd')) d = { el: s, k: s.dataset.k, s: +s.dataset.k.split(':')[1] }; else if (h && V.phase === 'drawn' && V.turn === ME) d = { el: h, k: 'h' + ME, held: true };
+    const s = e.target.closest('.slot'), h = e.target.closest('#held');
+    if (s?.firstChild && !s.querySelector('.bd')) { const [q, n] = s.dataset.k.split(':').map(Number); if (!V.give && (q === ME || canSnap())) d = { el: s, k: s.dataset.k, q, s: n }; } else if (h && V.phase === 'drawn' && V.turn === ME) d = { el: h, k: 'h' + ME, held: true };
     if (d) { d.id = e.pointerId; d.x0 = e.clientX; d.y0 = e.clientY; try { d.el.setPointerCapture(d.id); } catch {} }
   });
   game.addEventListener('pointermove', e => { if (drag && !drag.wait && e.pointerId === drag.id) { drag.tx = e.clientX; drag.ty = e.clientY; } else if (d && !drag && e.pointerId === d.id && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 7) { const q = d; d = null; if (V && q.el.isConnected) dragStart(q, e.clientX, e.clientY); } });
@@ -423,7 +426,7 @@ function startTut() {
 }
 function tutOk(a) {
   const s = STEPS[tut.i]; if (!s || s.t !== a.t || V.tut !== tut.i) return false; if (!s.at) return true;
-  return s.at.some(([q, x]) => a.t === 'look' ? a.q === q && a.s === x : a.s === x);
+  return s.at.some(([q, x]) => a.t === 'look' || a.t === 'snap' ? a.q === q && a.s === x : a.s === x);
 }
 function tutNext() { const s = STEPS[tut.i]; if (++tut.c >= (s.n || 1)) { tut.i++; tut.c = 0; } }
 const tutSlot = (q, s) => STEPS[V.tut]?.at?.some(([a, b]) => a === q && b === s);
@@ -431,7 +434,7 @@ const tutSlot = (q, s) => STEPS[V.tut]?.at?.some(([a, b]) => a === q && b === s)
 /* ---------- running the game (host, or practice) ---------- */
 const BN = ['Bimo', 'Sari', 'Jaka', 'Wulan', 'Tono', 'Laras', 'Gilang', 'Intan'];
 const NEXT_MS = 16000;      // a finished round moves on by itself
-let phaseAt = 0, botAt = 0, seenStamp = -1, snapSeen = -1, snapPlan = [], kicked = new Set(), lastN = {}, away = {};
+let giveAt = 0, phaseAt = 0, botAt = 0, seenStamp = -1, snapSeen = -1, snapPlan = [], kicked = new Set(), lastN = {}, away = {};
 function addBot() { const used = new Set(G.ps.map(p => p.name)), n = BN.filter(x => !used.has(x)), as = [...AN.keys()].filter(i => !G.ps.some(p => p.av === i)); G.add('bot' + rid(5), n[Math.floor(Math.random() * n.length)], as[Math.floor(Math.random() * as.length)] ?? 0, true); }
 function changed() { save(); publish(); show_(Object.assign(structuredClone(G.view()), { tut: tut?.i }), structuredClone(G.secret(G.idx(CID)))); }
 function save() { store('k-host', G && !tut ? { g: G, code, solo, lastN } : null); }
@@ -446,11 +449,13 @@ setInterval(() => {
   if (g.phase === 'called') { if (now - phaseAt > 1900) { g.reveal(); changed(); } return; }
   if (tut) { if (g.turn === 1 && now > botAt && STEPS[tut.i]?.opp && ['draw', 'drawn'].includes(g.phase)) { g.act('coach', { t: g.phase === 'draw' ? 'draw' : 'toss' }); if (g.turn === 0) tutNext(); changed(); } return; }
   if (g.phase === 'reveal') { if (!g.res.over && now - phaseAt > NEXT_MS) nextRound(); return; }
+  if (g.give) { const who = g.ps[g.give.p]; if (!giveAt) giveAt = now; phaseAt += 200; botAt = Math.max(botAt, now + 900); if (now - giveAt > (who.bot || who.gone ? 1300 : 15000)) { giveAt = 0; g.autoGive(); changed(); } return; }
+  giveAt = 0;
   const pilot = p => p.bot || p.gone; let did = false;
   if (g.phase === 'peek') { g.ps.forEach((p, i) => { if (p.ready) return; if (pilot(p) && now > botAt + i * 500) did = g.auto(i) || did; else if (now - phaseAt > 45000) did = g.act(p.id, { t: 'ready' }) || did; }); }
   else {
     if (g.snapOpen && snapSeen !== g.discN) { snapSeen = g.discN; snapPlan = g.ps.map((p, i) => ({ i, at: now + 1500 + Math.random() * 2200 })).filter(x => g.ps[x.i].bot && Math.random() < .65); }
-    if (g.snapOpen) for (const x of snapPlan) if (!did && now > x.at) { const s = g.snapSlot(x.i); x.at = Infinity; if (s >= 0) did = g.act(g.ps[x.i].id, { t: 'snap', s, c: g.top() }); }
+    if (g.snapOpen) for (const x of snapPlan) if (!did && now > x.at) { const s = g.snapSlot(x.i); x.at = Infinity; if (s) did = g.act(g.ps[x.i].id, { t: 'snap', q: s[0], s: s[1], c: g.top() }); }
     const p = g.ps[g.turn];
     if (!did && pilot(p) && now > botAt) did = g.auto(g.turn, !p.bot);
     else if (!did && g.phase === 'look' && now - phaseAt > (g.pw === 'see' ? 25000 : 9000)) did = g.act(p.id, { t: 'done' });
