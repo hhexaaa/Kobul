@@ -20,10 +20,13 @@ Free, in the browser, on phone or computer. No account and nothing to install.
 - **Online tables for 2 to 6 players.** Create a table and send the invite link, or join an open one from the lobby.
 - **A two-minute tutorial** that teaches the game by playing it.
 - **Chat** at your table and in the lobby.
-- **Bots** to practise against or to fill empty seats. If a player drops out, a bot plays for them until they return.
+- **Bots** on easy, normal or hard, to practise against or to fill empty seats. If a player drops out, a bot plays for them until they return.
+- **House rules** the host can switch on or off for each table.
+- **An automatic recap** that acts out the best moments of each round and match in a small window at the side.
+- **One-tap rematch** that keeps the whole group together.
 - **Six hand sizes,** from 4 cards (2×2) to 16 cards (4×4).
 - **Five themes.** Each player picks their own, even at the same table.
-- **Your wins are saved** on your device, without an account.
+- **Your wins are saved** on your device, without an account, and unlock eight card backs.
 - **English and Indonesian,** switchable at any time.
 
 ## How to play
@@ -51,13 +54,15 @@ Everyone gets a block of face-down cards. You peek at a few of them once, then r
 
 **Call Kobul** at any time to end the round. Every card flips over. If your total is the lowest, you score 0. If somebody is lower or ties with you, you score your total plus 10. Everyone else scores their own total, and the lowest score wins the match.
 
+**House rules:** the host can switch off snapping, double snaps, snapping other players' cards, giving a card after a snap, and losing on a tie.
+
 ## Screenshots
 
 | Home | Online table |
 | :---: | :---: |
-| <img src="docs/home.png" alt="Home screen with name, animal picker and lobby"> | <img src="docs/table.png" alt="Waiting room with four players and the table settings"> |
+| <img src="docs/home.png" alt="Home screen with name, animal picker and lobby"> | <img src="docs/table.png" alt="Waiting room with four players, table settings and house rules"> |
 | **Using a black king** | **End of a match** |
-| <img src="docs/power.png" alt="Looking at another player's card before deciding to swap"> | <img src="docs/result.png" alt="Final scores after calling Kobul"> |
+| <img src="docs/power.png" alt="Looking at another player's card before deciding to swap"> | <img src="docs/result.png" alt="Final scores after calling Kobul, with the recap playing in the corner"> |
 
 ### On your phone
 
@@ -81,7 +86,7 @@ Then open `http://localhost:8000`.
 
 | File | What it does |
 | :--- | :--- |
-| `engine.js` | Rules, scoring and bots |
+| `engine.js` | Rules, scoring, recap and bots |
 | `app.js` | Drawing, animation, sound and tables |
 | `net.js` | Online connection |
 | `lang.js` | All text in both languages |

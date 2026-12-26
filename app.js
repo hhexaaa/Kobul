@@ -78,7 +78,7 @@ let ui = {}, busy = 0, resTimer = 0, me = store('k-me', undefined, localStorage)
 function show(m) {
   mode = m; for (const k of ['home', 'wait', 'game']) $(k).hidden = k !== m;
   document.body.classList.toggle('play', m === 'game'); $('bLeave').hidden = m === 'home';
-  if (m !== 'game') { $('res').hidden = true; clearTimeout(resTimer); }
+  if (m !== 'game') { pipStop(); $('res').hidden = true; clearTimeout(resTimer); }
   if (m === 'home') { V = SEC = null; lastEv = null; line = []; freeAt = 0; dragOff(); }
   unread = 0; queueMicrotask(() => { if (m === 'home' || m === 'wait') $('chat').hidden = true; drawChat(); });
   if (m !== 'game' && !RM.matches) $(m).animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1,.4,1)' });
@@ -112,7 +112,7 @@ function slotAct(q, s) {
   if (tut && !tutSlot(q, s)) return;
   const mine = q === ME, my = V.turn === ME, ph = V.phase;
   if (V.give) return V.give.p === ME && mine ? () => send({ t: 'give', s }) : null;
-  if (ui.snap) return () => { ui.snap = false; send({ t: 'snap', q, s, c: top_() }); refresh(); };
+  if (ui.snap) return !mine && V.o.other === false ? null : () => { ui.snap = false; send({ t: 'snap', q, s, c: top_() }); refresh(); };
   if (ph === 'peek') return mine && !p.r && p.pk.length < peeksFor(V.o.cards) && !p.pk.includes(s) ? () => send({ t: 'peek', s }) : null;
   if (!my) return;
   if (ph === 'drawn' && mine) return () => send({ t: 'swap', s });
@@ -322,7 +322,7 @@ function dragView(v, fresh) {
   game.addEventListener('pointerdown', e => {
     d = null; if (drag || e.button || !V || ME < 0 || !['draw', 'drawn', 'power', 'look'].includes(V.phase)) return;
     const s = e.target.closest('.slot'), h = e.target.closest('#held');
-    if (s?.firstChild && !s.querySelector('.bd')) { const [q, n] = s.dataset.k.split(':').map(Number); if (!V.give && (q === ME || canSnap())) d = { el: s, k: s.dataset.k, q, s: n }; } else if (h && V.phase === 'drawn' && V.turn === ME) d = { el: h, k: 'h' + ME, held: true };
+    if (s?.firstChild && !s.querySelector('.bd')) { const [q, n] = s.dataset.k.split(':').map(Number); if (!V.give && (q === ME || (canSnap() && V.o.other !== false))) d = { el: s, k: s.dataset.k, q, s: n }; } else if (h && V.phase === 'drawn' && V.turn === ME) d = { el: h, k: 'h' + ME, held: true };
     if (d) { d.id = e.pointerId; d.x0 = e.clientX; d.y0 = e.clientY; try { d.el.setPointerCapture(d.id); } catch {} }
   });
   game.addEventListener('pointermove', e => { if (drag && !drag.wait && e.pointerId === drag.id) { drag.tx = e.clientX; drag.ty = e.clientY; } else if (d && !drag && e.pointerId === d.id && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 7) { const q = d; d = null; if (V && q.el.isConnected) dragStart(q, e.clientX, e.clientY); } });
@@ -348,7 +348,7 @@ function apply(v, sec) {
   dragView(v, fresh); if (prev?.disc && prev.disc[prev.disc.length - 1] !== v.disc[v.disc.length - 1]) topAt = Date.now();
   V = v; SEC = sec; lastEv = v.n; if (!wasGame) { show('game'); part(); }
   busy = 0;
-  if (v.phase !== 'reveal') { $('res').hidden = true; clearTimeout(resTimer); }
+  if (v.phase !== 'reveal') { $('res').hidden = true; clearTimeout(resTimer); pipStop(); }
   if (prev && prev.round !== v.round) $('opp').replaceChildren();   // fresh cards each round
   seats(); refresh(); if (inGame && prev.round === v.round) glide(R, prev);
   if (!prev || prev.stamp !== v.stamp || !wasGame) {
@@ -361,18 +361,94 @@ function apply(v, sec) {
   if (fresh.length) $('last').textContent = fresh.map(story).filter(Boolean).slice(-2).join('. '); else if (!wasGame) $('last').textContent = '';
   return ms;
 }
+const humans = () => V.ps.map((p, i) => i).filter(i => !V.ps[i].bot && !V.ps[i].gone);
+const againHTML = () => humans().length < 2 ? '' : `<div class="again"><b>${esc(L('whosin'))}</b>${humans().map(i => `<span class="${V.ps[i].ag ? 'yes' : ''}">${av(V.ps[i].av)}<small>${esc(nm(i))}</small></span>`).join('')}</div>`;
+function overBtns(host) {
+  const mine = V.ps[ME]?.ag, all = humans().every(i => V.ps[i].ag);
+  return (ME < 0 ? '' : !mine ? `<button class="btn" id="bAgain">${L('again')}</button>` : host && !all ? `<button class="btn" id="bNext">${L('startnow')}</button>` : `<p>${L(all ? 'dealing' : 'waitagain')}</p>`) + (host ? `<button class="btn alt" id="bSet">${L('settings')}</button>` : '');
+}
+function toSettings() { G.ps.filter(p => p.gone && !p.bot).forEach(p => G.remove(p.id)); G.ps.forEach(p => { p.score = 0; p.hand = []; p.again = false; }); G.round = 0; G.res = null; G.phase = 'lobby'; G.stamp++; changed(); announce(); }
+
+/* ---------- recap: a small window at the side that acts out the best moments by itself ---------- */
+let pipT = 0, pipI = 0, pipList = [];
+const cn = c => val(c) < 0 ? L('redK') : RN[rank(c) - 1];
+function pipText(m) {
+  const w = nm(m.p), q = m.q == null || m.q < 0 ? '' : m.q === ME ? L('youObj') : nm(m.q), a = okc(m.a) ? cn(m.a) : '', b = okc(m.b) ? cn(m.b) : '';
+  if (m.t === 'call') return m.q < 0 ? L('eCall', w) : L(V.res.won ? 'mWin' : m.a === m.b ? 'mTie' : 'mLose', w, +m.a, q, +m.b);
+  return TX.en['m_' + m.t] ? L('m_' + m.t, w, q, a, b) : '';
+}
+function pipPlay() {
+  pipStop(); pipList = (Array.isArray(V.res.mom) ? V.res.mom : []).filter(m => m && V.ps[m.p] && (m.q == null || m.q < 0 || V.ps[m.q])).slice(0, 8); if (!pipList.length) return;
+  $('pipT').textContent = L(V.res.over ? 'recapM' : 'recapR'); $('pipbar').replaceChildren(...pipList.map(() => { const i = document.createElement('i'); i.append(document.createElement('b')); return i; }));
+  $('pip').hidden = false; if (!RM.matches) $('pip').animate([{ opacity: 0, transform: 'translateX(40px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,1.2,.4,1)' }); pipScene(0);
+}
+function pipStop() { clearTimeout(pipT); $('pip').hidden = true; $('pipst').replaceChildren(); }
+const PIPMS = 2500;
+function pipScene(i) {
+  clearTimeout(pipT); pipI = i; const m = pipList[i], st = $('pipst'); if (!m || !V?.res) return;
+  [...$('pipbar').children].forEach((e, j) => { e.className = j < i ? 'done' : j === i ? 'now' : ''; e.firstChild.style.animationDuration = PIPMS + 'ms'; });
+  $('pipc').textContent = pipText(m); st.replaceChildren(); const W = st.clientWidth || 210, H = 86, X = { p: 30, q: W - 30, m: W / 2 };
+  const face = (k, side) => { const e = document.createElement('div'); e.className = 'pa'; e.innerHTML = av(V.ps[k].av); e.style.left = X[side] - 20 + 'px'; st.append(e); return e; };
+  const go = (c, from, to, dl, o = {}) => {            // one little card on an arc, turning over as it goes
+    const e = mk(okc(c) ? c : null, false), N = 18, K = [], F = [], f0 = o.up0 ? 1 : 0, f1 = okc(c) && !o.down ? 1 : 0; e.style.setProperty('--w', '34px'); st.append(e);
+    for (let j = 0; j <= N; j++) { const t = j / N, u = io(t), z = Math.sin(Math.PI * u); K.push({ transform: `translate(${X[from] + (X[to] - X[from]) * u - 17}px,${H / 2 - 24 + (o.dy || 0) - z * (o.arc ?? 16)}px) rotate(${(o.rot || 0) * u}deg)`, opacity: o.fade ? 1 - u * .75 : 1 }); F.push({ transform: `rotateY(${(f0 + (f1 - f0) * sm(.1, .6, u)) * 180}deg)` }); }
+    const T = { duration: RM.matches ? 1 : o.dur || 720, delay: RM.matches ? 0 : dl, fill: 'both' }; e.animate(K, T); e.querySelector('.in').animate(F, T); if (!document.hidden && dl < 2000) S.tick(dl / 1000 + .1); return e;
+  };
+  const red = m.t.startsWith('k') ? 25 : null, bump = e => !RM.matches && e.animate([{ scale: 1 }, { scale: 1.25 }, { scale: 1 }], { duration: 420, delay: 1300 });
+  if (m.t === 'call') { const a = face(m.p, 'm'); a.classList.add('big'); if (m.q >= 0) st.insertAdjacentHTML('beforeend', `<b class="pn ${V.res.won ? 'ok' : ''}" style="left:14px">${+m.a}</b><b class="pn" style="right:14px">${+m.b}</b>`); if (!RM.matches) a.animate(V.res.won ? [{ transform: 'none' }, { transform: 'translateY(-12px) rotate(6deg)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'none' }], { duration: 520, iterations: 4 }); }
+  else {
+    const a = face(m.p, 'p'), b = m.q != null && m.q !== m.p ? face(m.q, 'q') : null;
+    if (m.t === 'snapO') { go(m.a, 'q', 'm', 150, { rot: 8 }); if (okc(m.b)) go(m.b, 'p', 'q', 1150, { arc: 26 }); bump(a); }
+    else if (m.t === 'snap') { go(m.a, 'p', 'm', 200, { rot: -6, dur: 520 }); bump(a); }
+    else if (m.t === 'dbl') { go(m.a, 'p', 'm', 150, { rot: -9, dur: 480 }); go(m.a, 'p', 'm', 750, { rot: 10, dur: 480 }); bump(a); }
+    else if (m.t === 'miss') { go(null, 'p', 'm', 100, { dur: 500 }); go(null, 'm', 'p', 800, { dur: 500 }); !RM.matches && a.animate([0, -6, 6, -6, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420, delay: 1300 }); }
+    else if (m.t === 'kGave') go(red, 'p', 'q', 250, { up0: 1, dur: 1100, arc: 24 });
+    else if (m.t === 'kTook') { go(red, 'q', 'p', 250, { dur: 1100, arc: 24 }); bump(a); }
+    else if (m.t === 'kToss') go(red, 'p', 'm', 250, { up0: 1, dur: 1100, rot: 40, fade: 1 });
+    else if (m.t === 'swap') { go(m.a, 'p', 'q', 200, { dur: 1100, arc: 26, up0: 1 }); go(m.b, 'q', 'p', 200, { dur: 1100, arc: -20, up0: 1 }); }
+  }
+  pipT = setTimeout(() => { if (i + 1 < pipList.length) pipScene(i + 1); else { $('pipbar').lastChild.className = 'done'; $('pip').classList.add('end'); } }, PIPMS); $('pip').classList.remove('end');
+}
+$('pipX').onclick = e => { e.stopPropagation(); pipStop(); }; $('pipgo').onclick = () => { if (pipList.length) pipScene($('pip').classList.contains('end') ? 0 : (pipI + 1) % pipList.length); };
+
+/* ---------- card backs you earn with wins ---------- */
+const bk = (bg, s) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" preserveAspectRatio="none"><rect width="100" height="140" fill="${bg}"/>${s}</svg>`)}")`;
+const rep = (nx, ny, f) => Array.from({ length: nx * ny }, (_, i) => f(i % nx, Math.floor(i / nx))).join('');
+const BACKS = [
+  { k: 'kawung', n: ['Kawung', 'Kawung'], need: s => [wins(s), 1], t: 'nWins', b: bk('#5a2f16', rep(3, 4, (x, y) => `<g transform="translate(${17 + x * 33} ${18 + y * 35})" fill="#f2d7a2">${[45, 135, 225, 315].map(a => `<ellipse rx="5.500" ry="10" transform="rotate(${a}) translate(0 -11)"/>`).join('')}<circle r="2.500" fill="#d98b3a"/></g>`)) },
+  { k: 'ombak', n: ['Waves', 'Ombak'], need: s => [wins(s), 3], t: 'nWins', b: bk('#0b4f8a', rep(1, 8, (x, y) => `<path d="M-10 ${8 + y * 19}q15 -17 30 0t30 0t30 0t30 0V${30 + y * 19}H-10Z" fill="${['#1674b8', '#3aa3dc', '#8fd3f0', '#e9f8fd'][y % 4]}"/>`)) },
+  { k: 'malam', n: ['Night sky', 'Langit malam'], need: s => [wins(s), 5], t: 'nWins', b: bk('#141a3c', `<circle cx="66" cy="38" r="20" fill="#fff3c4"/><circle cx="57" cy="33" r="18" fill="#141a3c"/>` + [[18, 20, 2], [30, 58, 3], [80, 80, 2.5], [14, 98, 2], [52, 92, 2], [84, 118, 3], [36, 122, 2.5], [48, 14, 1.6], [90, 14, 2], [66, 66, 1.6]].map(([x, y, r]) => `<path d="M${x} ${y - r * 2.4}l${r * .7} ${r * 1.7} ${r * 1.7} ${r * .7}-${r * 1.7} ${r * .7}-${r * .7} ${r * 1.7}-${r * .7}-${r * 1.7}-${r * 1.7}-${r * .7} ${r * 1.7}-${r * .7}Z" fill="#fff"/>`).join('')) },
+  { k: 'harimau', n: ['Tiger', 'Harimau'], need: s => [s.best, 3], t: 'nRun', b: bk('#f58a1f', rep(1, 6, (x, y) => `<path d="M0 ${8 + y * 24}Q30 ${2 + y * 24} 44 ${20 + y * 24}Q24 ${14 + y * 24} 0 ${20 + y * 24}ZM100 ${20 + y * 24}Q70 ${14 + y * 24} 56 ${32 + y * 24}Q76 ${26 + y * 24} 100 ${32 + y * 24}Z" fill="#2a160a"/>`)) },
+  { k: 'daun', n: ['Leaves', 'Daun'], need: s => [s.good, 5], t: 'nCalls', b: bk('#0f5b3a', rep(3, 4, (x, y) => `<g transform="translate(${17 + x * 33} ${18 + y * 35}) rotate(${(x + y) % 2 ? 40 : -40})"><path d="M0 -17C12 -8 12 8 0 17C-12 8 -12 -8 0 -17Z" fill="${(x + y) % 2 ? '#7ccf7a' : '#c5e86c'}"/><path d="M0 -13V14" stroke="#0f5b3a" stroke-width="1.800"/></g>`)) },
+  { k: 'pesta', n: ['Party', 'Pesta'], need: s => [s.on.w, 3], t: 'nOnline', b: bk('#fff', rep(5, 7, (x, y) => `<circle cx="${10 + x * 20}" cy="${10 + y * 20}" r="7.500" fill="${['#ff4f7b', '#ffb52e', '#28b8a4', '#4a6cff'][(x + y * 2) % 4]}"/>`)) },
+  { k: 'naga', n: ['Scales', 'Sisik naga'], need: s => [wins(s), 10], t: 'nWins', b: bk('#0c5a5e', rep(6, 11, (x, y) => { const X = x * 20 + (y % 2 ? 0 : -10), Y = 145 - y * 14; return `<path d="M${X} ${Y - 14}h20v5a10 11 0 0 1 -20 0Z" fill="${['#12868a', '#19a7a0', '#5fd0b8'][(x + y) % 3]}" stroke="#0c4548" stroke-width="1.500"/>`; })) },
+  { k: 'emas', n: ['Gold', 'Emas'], need: s => [wins(s), 25], t: 'nWins', b: bk('#a8690c', rep(16, 1, x => `<path d="M50 70L${50 + 120 * Math.cos(x * .3927)} ${70 + 120 * Math.sin(x * .3927)}L${50 + 120 * Math.cos(x * .3927 + .196)} ${70 + 120 * Math.sin(x * .3927 + .196)}Z" fill="#f2c14e"/>`) + `<circle cx="50" cy="70" r="24" fill="#fff0b8"/><path d="M34 80l-3-21 11 8 8-14 8 14 11-8-3 21Z" fill="#a8690c"/>`) }];
+let gained = [];
+const owned = () => new Set([].concat(store('k-backs', undefined, localStorage) || []));
+function checkBacks(tell) { const s = stats(), o = owned(), nw = BACKS.filter(b => { const [h, n] = b.need(s); return h >= n && !o.has(b.k); }); if (nw.length) { nw.forEach(b => o.add(b.k)); store('k-backs', [...o], localStorage); if (tell) gained = nw.map(b => b.k); } }
+const bname = b => b.n[lang === 'id' ? 1 : 0];
+const unlockHTML = () => gained.length && !tut ? `<div class="unl">${gained.map(k => { const b = BACKS.find(x => x.k === k); return `<span class="mini" style='background-image:${b.b}'></span><div><b>${esc(L('unlocked', bname(b)))}</b><button class="lnk" data-b="${k}">${esc(L('useit'))}</button></div>`; }).join('')}</div>` : '';
+function setBack(k) { const b = BACKS.find(x => x.k === k && owned().has(k)); store('k-back', b ? k : null, localStorage); b ? document.body.style.setProperty('--back', b.b) : document.body.style.removeProperty('--back'); drawBacks(); }
+function drawBacks() {
+  const o = owned(), cur = store('k-back', undefined, localStorage), s = stats(), all = [{ k: '', n: [TX.en.backTheme, TX.id.backTheme] }, ...BACKS];
+  $('bkl').replaceChildren(...all.map(b => { const e = document.createElement('button'), has = !b.k || o.has(b.k), i = document.createElement('span'), t = document.createElement('small'); i.className = 'mini' + (b.k ? '' : ' th') + (has ? '' : ' lock'); if (b.b) i.style.backgroundImage = b.b;
+    e.setAttribute('aria-pressed', has && (cur || '') === b.k); e.disabled = !has; if (!has) { const [h, n] = b.need(s); t.textContent = L(b.t, Math.max(0, h), n); i.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 11h12v9H6ZM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/></svg>'; } e.append(i, Object.assign(document.createElement('b'), { textContent: bname(b) })); if (!has) e.append(t); e.onclick = () => setBack(b.k); return e; }));
+}
+$('res').addEventListener('click', e => { const k = e.target.dataset?.b; if (k) { setBack(k); gained = []; results(); toast(L('backon')); } });
+
 let shownAt = 0;
 function tickDown() { const e = $('cd'); if (e) e.textContent = L('nextin', Math.max(0, Math.ceil((shownAt + NEXT_MS - Date.now()) / 1000))); }
 setInterval(tickDown, 500);
 function results() {
-  if (V?.phase !== 'reveal') return; const r = V.res, first = $('res').hidden, host = !!G, cl = V.caller, won = !!r.won;
+  if (V?.phase !== 'reveal') return; const r = V.res, first = $('res').hidden, keep = $('res').scrollTop, host = !!G, cl = V.caller, won = !!r.won;
   const ord = V.ps.map((_, i) => i).sort((a, b) => r.over ? V.ps[a].score - V.ps[b].score || r.win.includes(b) - r.win.includes(a) : r.tot[a] - r.tot[b] || (a === cl) - (b === cl));
   const title = r.over ? (r.win.includes(ME) ? L('winMe') : L('winO', r.win.map(nm).join(L('and')), r.win.length > 1)) : cl < 0 ? L('empty') : cl === ME ? L(won ? 'cMeY' : r.tot[cl] === r.low ? 'cTie' : 'cMeN') : L(won ? 'cOY' : r.tot[cl] === r.low ? 'cOTie' : 'cON', V.ps[cl].name);
   const star = V.ps[r.over ? r.win[0] : ord[0]];
-  $('res').innerHTML = `<div class="hd">${av(star?.av)}<h2>${esc(title)}</h2></div><ol>${ord.map((i, k) => { const p = V.ps[i]; return `<li style="animation-delay:${first ? .15 + k * .09 : 0}s" class="${(r.over ? r.win.includes(i) : r.tot[i] === r.low && (i !== cl || won)) ? 'w' : ''}">${av(p.av)}<div><b>${esc(nm(i))}</b><span>${p.h.filter(okc).map(c => RN[rank(c) - 1]).join(' ') || L('nocards')} = ${+r.tot[i]}</span></div><em>${r.add[i] >= 0 ? '+' : ''}${+r.add[i]}<small>${i === cl ? L(won ? 'rCalled' : 'rExtra') : L('rRound')}</small></em><strong><span data-n="${i}">${+p.score}</span><small>${L('total')}</small></strong></li>`; }).join('')}</ol><div class="acts">${host ? `<button class="btn" id="bNext">${L(r.over ? 'newmatch' : 'nextround')}</button>` : r.over ? `<p>${L('waithost')}</p>` : ''}<button class="btn alt" id="bHide">${L('seetable')}</button>${r.over ? (tut || ME < 0 ? '' : `<p>${esc(L('winsN', wins(stats())))}</p>`) : '<p id="cd"></p>'}</div>`; tickDown();
+  $('res').innerHTML = `<div class="hd">${av(star?.av)}<h2>${esc(title)}</h2></div><ol>${ord.map((i, k) => { const p = V.ps[i]; return `<li style="animation-delay:${first ? .15 + k * .09 : 0}s" class="${(r.over ? r.win.includes(i) : r.tot[i] === r.low && (i !== cl || won)) ? 'w' : ''}">${av(p.av)}<div><b>${esc(nm(i))}</b><span>${p.h.filter(okc).map(c => RN[rank(c) - 1]).join(' ') || L('nocards')} = ${+r.tot[i]}</span></div><em>${r.add[i] >= 0 ? '+' : ''}${+r.add[i]}<small>${i === cl ? L(won ? 'rCalled' : 'rExtra') : L('rRound')}</small></em><strong><span data-n="${i}">${+p.score}</span><small>${L('total')}</small></strong></li>`; }).join('')}</ol>${unlockHTML()}${r.over && !tut && ME >= 0 ? againHTML() : ''}<div class="acts">${tut ? '<button class="btn" id="bNext"></button>' : r.over ? overBtns(host) : host ? `<button class="btn" id="bNext">${L('nextround')}</button>` : ''}<button class="btn alt" id="bHide">${L('seetable')}</button>${r.over ? (tut || ME < 0 ? '' : `<p>${esc(L('winsN', wins(stats())))}</p>`) : '<p id="cd"></p>'}</div>`; tickDown();
   if (first) $('res').querySelectorAll('[data-n]').forEach(e => { const i = +e.dataset.n; e.style.fontSize = 'inherit'; count(e, V.ps[i].score - r.add[i], V.ps[i].score); });
-  $('res').hidden = false; $('bHide').onclick = () => { $('res').hidden = true; resTimer = setTimeout(results, 5000); };
-  if (host) $('bNext').onclick = nextRound;
+  $('res').hidden = false; $('res').scrollTop = first ? 0 : keep; $('bHide').onclick = () => { $('res').hidden = true; resTimer = setTimeout(results, 5000); };
+  if ($('bNext')) $('bNext').onclick = nextRound; if ($('bAgain')) $('bAgain').onclick = () => { busy = 0; send({ t: 'again' }); }; if ($('bSet')) $('bSet').onclick = toSettings;
+  if (first && !tut) pipPlay();
   if (tut) { $('res').querySelector('h2').textContent = L('tutwin'); $('bNext').textContent = L('solo'); $('bNext').onclick = () => { quit(); startSolo(); }; $('bHide').textContent = L('home'); $('bHide').onclick = () => quit(); }
   if (first && (r.over ? r.win.includes(ME) : cl === ME && won)) { confetti(); S.win(); }
 }
@@ -382,10 +458,10 @@ const EMPTY = { on: { p: 0, w: 0 }, bot: { p: 0, w: 0 }, run: 0, best: 0, calls:
 const stats = () => { const s = store('k-stats', undefined, localStorage); return s && s.on && s.bot ? { ...structuredClone(EMPTY), ...s } : structuredClone(EMPTY); };
 const wins = s => s.on.w + s.bot.w;
 function record(v) {       // called once per finished round; the ids stop a page reload from counting it twice
-  if (tut || ME < 0 || !v.res) return; const s = stats(), id = [solo ? 'bots' : code, v.stamp, ...v.ps.map(p => p.score)].join(); if (s.lastR === id) return; s.lastR = id;
+  gained = []; if (tut || ME < 0 || !v.res) return; const s = stats(), id = [solo ? 'bots' : code, v.stamp, ...v.ps.map(p => p.score)].join(); if (s.lastR === id) return; s.lastR = id;
   if (v.caller === ME) { s.calls++; if (v.res.won) s.good++; }
   if (v.res.over) { const k = solo ? s.bot : s.on; k.p++; if (v.res.win.includes(ME)) { k.w++; s.run++; s.best = Math.max(s.best, s.run); } else s.run = 0; }
-  store('k-stats', s, localStorage); drawWins();
+  store('k-stats', s, localStorage); checkBacks(true); drawWins();
 }
 let sureWipe = 0;
 function drawWins() {
@@ -409,7 +485,8 @@ function drawWait() {
     c ? c.replaceWith(d) : el.append(d);
   });
   [...$('oGrid').options].forEach(o => o.disabled = V.ps.length > seatsFor(+o.value));
-  for (const [id, k] of [['oGrid', 'cards'], ['oTarget', 'target'], ['oTime', 'time'], ['oSnap', 'snap']]) { $(id).disabled = !host; $(id).value = String(+V.o[k]); }
+  for (const [id, k] of [['oGrid', 'cards'], ['oTarget', 'target'], ['oTime', 'time'], ['oBot', 'bot']]) { $(id).disabled = !host; $(id).value = String(+(V.o[k] ?? 2)); }
+  for (const k of RULES) { const e = $('r_' + k); e.checked = V.o[k] !== false; e.disabled = !host || (k !== 'snap' && k !== 'tie' && !V.o.snap) || (k === 'give' && V.o.other === false); }
   $('bStart').hidden = $('bBot').hidden = !host; $('bStart').disabled = V.ps.length < 2; $('bBot').disabled = V.ps.length >= seatsFor(V.o.cards);
   $('whint').textContent = host ? (V.ps.length < 2 ? L('need2') : '') : L(ME < 0 ? 'full' : 'waithost2');
 }
@@ -420,7 +497,7 @@ const STEPS = [
   { btn: 'next' }, { t: 'peek', at: [[0, 0], [0, 1]], n: 2 }, { t: 'ready', btn: 'irem' }, { t: 'draw' }, { t: 'swap', at: [[0, 0]] }, { opp: 1 }, { t: 'snap', at: [[0, 1]] },
   { t: 'draw' }, { t: 'toss', btn: 'discard' }, { t: 'look', at: [[0, 2]] }, { t: 'done', btn: 'got' }, { opp: 1 }, { t: 'draw' }, { t: 'toss', btn: 'discard' }, { t: 'look', at: [[1, 3]] }, { t: 'bswap', at: [[0, 2]] }, { opp: 1 }, { t: 'call' }, {}];
 function startTut() {
-  const n = $('name').value.trim(); host0(true); tut = { i: 0, c: 0 }; code = ''; G.o.target = 0; G.o.cards = 4; G.add(CID, n ? clean(n) : L('you2'), me.av); G.add('coach', 'Wulan', me.av === 2 ? 0 : 2, true); G.first = 0; G.round = 1; G.first = 1; G.start(); G.turn = 0;
+  const n = $('name').value.trim(); host0(true); tut = { i: 0, c: 0 }; code = ''; for (const k of RULES) G.o[k] = true; G.o.target = 0; G.o.cards = 4; G.add(CID, n ? clean(n) : L('you2'), me.av); G.add('coach', 'Wulan', me.av === 2 ? 0 : 2, true); G.first = 0; G.round = 1; G.first = 1; G.start(); G.turn = 0;
   const mine = [12, 3, 24, 26], hers = [9, 32, 7, 38], next = [14, 29, 45, 5, 51, 17], top = 18, used = [...mine, ...hers, ...next, top];
   G.ps[0].hand = mine; G.ps[1].hand = hers; G.ps[1].ready = true; G.disc = [top]; G.deck = [...Array(52).keys()].filter(c => !used.includes(c)).concat(next.reverse()); changed();
 }
@@ -433,8 +510,8 @@ const tutSlot = (q, s) => STEPS[V.tut]?.at?.some(([a, b]) => a === q && b === s)
 
 /* ---------- running the game (host, or practice) ---------- */
 const BN = ['Bimo', 'Sari', 'Jaka', 'Wulan', 'Tono', 'Laras', 'Gilang', 'Intan'];
-const NEXT_MS = 16000;      // a finished round moves on by itself
-let giveAt = 0, phaseAt = 0, botAt = 0, seenStamp = -1, snapSeen = -1, snapPlan = [], kicked = new Set(), lastN = {}, away = {};
+const NEXT_MS = 21000;      // a finished round moves on by itself
+let againAt = 0, giveAt = 0, phaseAt = 0, botAt = 0, seenStamp = -1, snapSeen = -1, snapPlan = [], kicked = new Set(), lastN = {}, away = {};
 function addBot() { const used = new Set(G.ps.map(p => p.name)), n = BN.filter(x => !used.has(x)), as = [...AN.keys()].filter(i => !G.ps.some(p => p.av === i)); G.add('bot' + rid(5), n[Math.floor(Math.random() * n.length)], as[Math.floor(Math.random() * as.length)] ?? 0, true); }
 function changed() { save(); publish(); show_(Object.assign(structuredClone(G.view()), { tut: tut?.i }), structuredClone(G.secret(G.idx(CID)))); }
 function save() { store('k-host', G && !tut ? { g: G, code, solo, lastN } : null); }
@@ -448,13 +525,14 @@ setInterval(() => {
   if (seenStamp !== g.stamp) { seenStamp = g.stamp; phaseAt = now; botAt = now + (g.phase === 'peek' ? 2600 : g.phase === 'draw' ? 1500 : g.phase === 'look' ? 1700 : 1250) + Math.random() * 900; }
   if (g.phase === 'called') { if (now - phaseAt > 1900) { g.reveal(); changed(); } return; }
   if (tut) { if (g.turn === 1 && now > botAt && STEPS[tut.i]?.opp && ['draw', 'drawn'].includes(g.phase)) { g.act('coach', { t: g.phase === 'draw' ? 'draw' : 'toss' }); if (g.turn === 0) tutNext(); changed(); } return; }
+  if (g.phase === 'reveal' && g.res.over) { const h = g.ps.filter(p => !p.bot && !p.gone); if (!h.length || !h.every(p => p.again)) againAt = 0; else if (!againAt) againAt = now; else if (now - againAt > 1100) { againAt = 0; nextRound(); } return; }
   if (g.phase === 'reveal') { if (!g.res.over && now - phaseAt > NEXT_MS) nextRound(); return; }
   if (g.give) { const who = g.ps[g.give.p]; if (!giveAt) giveAt = now; phaseAt += 200; botAt = Math.max(botAt, now + 900); if (now - giveAt > (who.bot || who.gone ? 1300 : 15000)) { giveAt = 0; g.autoGive(); changed(); } return; }
   giveAt = 0;
   const pilot = p => p.bot || p.gone; let did = false;
   if (g.phase === 'peek') { g.ps.forEach((p, i) => { if (p.ready) return; if (pilot(p) && now > botAt + i * 500) did = g.auto(i) || did; else if (now - phaseAt > 45000) did = g.act(p.id, { t: 'ready' }) || did; }); }
   else {
-    if (g.snapOpen && snapSeen !== g.discN) { snapSeen = g.discN; snapPlan = g.ps.map((p, i) => ({ i, at: now + 1500 + Math.random() * 2200 })).filter(x => g.ps[x.i].bot && Math.random() < .65); }
+    if (g.snapOpen && snapSeen !== g.discN) { snapSeen = g.discN; snapPlan = g.ps.map((p, i) => i).filter(i => g.ps[i].bot).map(i => { const [c, a, b] = g.snapStyle(i); return { i, c, at: now + a + Math.random() * b }; }).filter(x => Math.random() < x.c); }
     if (g.snapOpen) for (const x of snapPlan) if (!did && now > x.at) { const s = g.snapSlot(x.i); x.at = Infinity; if (s) did = g.act(g.ps[x.i].id, { t: 'snap', q: s[0], s: s[1], c: g.top() }); }
     const p = g.ps[g.turn];
     if (!did && pilot(p) && now > botAt) did = g.auto(g.turn, !p.bot);
@@ -523,7 +601,8 @@ async function create() {
   try { await enter(rid(4).toUpperCase()); } catch (e) { return toast(errMsg(e)); }
   host0(false); G.add(CID, me.name, me.av); changed(); announce();
 }
-function host0(s) { solo = s; G = new Game({ time: s ? 0 : 60 }); kicked = new Set(); lastN = {}; away = {}; seenStamp = snapSeen = -1; lastEv = 0; }
+const RULES = ['snap', 'dbl', 'other', 'give', 'tie'];
+function host0(s) { solo = s; const o = store('k-opts', undefined, localStorage) || {}, keep = {}; for (const k of RULES) if (typeof o[k] === 'boolean') keep[k] = o[k]; if ([1, 2, 3].includes(o.bot)) keep.bot = o.bot; G = new Game({ time: s ? 0 : 60, ...keep }); kicked = new Set(); lastN = {}; away = {}; seenStamp = snapSeen = -1; lastEv = 0; }
 async function join(c) {
   if (!who()) return; c = c.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) return toast(L('four'));
   if (!room) return toast(L('notyet'));
@@ -588,9 +667,11 @@ $('bTut').onclick = startTut; $('bCreate').onclick = create; $('bSolo').onclick 
 $('tables').onclick = e => { const b = e.target.closest('button'); if (b) join(b.dataset.c); };
 $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#table-' + code.toLowerCase()); toast(L('copiedLink')); } catch { toast(L('share', code)); } };
 $('bStart').onclick = () => { if (G?.ps.length > 1) { G.start(); changed(); announce(); } }; $('bBot').onclick = () => { addBot(); changed(); announce(); };
-for (const [id, k] of [['oGrid', 'cards'], ['oTarget', 'target'], ['oTime', 'time'], ['oSnap', 'snap']]) $(id).onchange = () => { if (G) { if (k === 'cards' && G.o.target) G.o.target = +$(id).value > 9 ? 200 : +$(id).value > 6 ? 100 : 50; G.o[k] = k === 'snap' ? !!+$(id).value : +$(id).value; changed(); } };
+for (const [id, k] of [['oGrid', 'cards'], ['oTarget', 'target'], ['oTime', 'time'], ['oBot', 'bot']]) $(id).onchange = () => { if (G) { if (k === 'cards' && G.o.target) G.o.target = +$(id).value > 9 ? 200 : +$(id).value > 6 ? 100 : 50; G.o[k] = +$(id).value; keepOpts(); changed(); } };
+function keepOpts() { store('k-opts', Object.fromEntries([...RULES, 'bot'].map(k => [k, G.o[k]])), localStorage); }
+for (const k of RULES) $('r_' + k).onchange = () => { if (G) { G.o[k] = $('r_' + k).checked; keepOpts(); changed(); } };
 let lv = 0; $('bLeave').onclick = () => { if (mode === 'game' && Date.now() - lv > 3500) { lv = Date.now(); return toast(L(G && !solo ? 'sureHost' : 'sure')); } lv = 0; quit(); };
-$('bRules').onclick = () => $('rules').showModal(); $('bClose').onclick = () => $('rules').close();
+$('bRules').onclick = () => { const on = V && mode !== 'home' && !tut; $('rtable').hidden = !on; if (on) $('rtable').innerHTML = `<b>${esc(L('hrNow'))}</b>${RULES.filter(k => V.o.snap || k === 'snap' || k === 'tie').filter(k => k !== 'give' || V.o.other !== false).map(k => `<span class="${V.o[k] !== false ? 'y' : 'n'}">${esc(L('r_' + k))}</span>`).join('')}`; $('rules').showModal(); $('rules').scrollTop = 0; }; $('bClose').onclick = () => $('rules').close();
 $('bSound').classList.toggle('mute', mute); $('bSound').onclick = () => { mute = !mute; $('bSound').classList.toggle('mute', mute); store('k-mute', +mute, localStorage); };
 $('game').onclick = e => { const b = e.target.closest('.slot'); if (b) slotAct(...b.dataset.k.split(':').map(Number))?.(); };
 $('deck').onclick = () => { if ($('deck').classList.contains('can')) send({ t: 'draw' }); };
@@ -604,16 +685,17 @@ function setLook(k) {
   document.querySelectorAll('#lkl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); refresh();
 }
 $('lkl').append(...LOOKS.map(([k, n, bg, pl]) => { const b = document.createElement('button'), p = document.createElement('span'); b.dataset.k = k; p.className = 'pv lk-' + k; p.style.background = bg; p.style.setProperty('--pl', pl); p.append(mk(null), mk({ dawn: 26, studio: 37, velvet: 24, block: 12, mist: 14 }[k], true)); b.append(p, n); b.onclick = () => { store('k-look', k, localStorage); setLook(k); }; return b; }));
-setLook(document.documentElement.dataset.look); $('bLook').onclick = () => $('looks').showModal(); $('bLookX').onclick = () => $('looks').close(); document.fonts?.ready.then(() => refresh());
+setLook(document.documentElement.dataset.look); $('bLook').onclick = () => { drawBacks(); $('looks').showModal(); $('looks').scrollTop = 0; }; checkBacks(false); setBack(store('k-back', undefined, localStorage)); $('bLookX').onclick = () => $('looks').close(); document.fonts?.ready.then(() => refresh());
 function setLang(l, keep) {
   lang = l; if (!keep) store('k-lang', l, localStorage); document.documentElement.lang = l;
   document.querySelectorAll('[data-i]:not(#emo *)').forEach(e => e.textContent = L(e.dataset.i)); document.querySelectorAll('[data-p]').forEach(e => e.placeholder = L(e.dataset.p));
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
   document.documentElement.style.setProperty('--called', JSON.stringify(L('called')));
-  for (const [id, k] of [['bRules', 'help'], ['bSound', 'sound'], ['bLeave', 'leave'], ['bLook', 'looks'], ['bChat', 'chat'], ['bChatX', 'closechat'], ['say1', 'typemsg'], ['bKob', 'call'], ['avs', 'animal'], ['code', 'tcodeph']]) $(id).setAttribute('aria-label', L(k));
+  for (const [id, k] of [['bRules', 'help'], ['bSound', 'sound'], ['bLeave', 'leave'], ['bLook', 'looks'], ['bChat', 'chat'], ['pipX', 'closerecap'], ['pipgo', 'nextmoment'], ['bChatX', 'closechat'], ['say1', 'typemsg'], ['bKob', 'call'], ['avs', 'animal'], ['code', 'tcodeph']]) $(id).setAttribute('aria-label', L(k));
   $('emo').innerHTML = L('em').map((e, i) => `<button data-i="${i}">${e}</button>`).join('');
   $('rtext').innerHTML = L('rules'); $('pw').append(...[6, 8, 10, 12, 25].map((c, i) => { const d = document.createElement('div'); d.append(mk(c, true), L('pw')[i]); return d; }));
   drawWins(); $('say1').placeholder = L('typemsg'); queueMicrotask(drawChat);
+  drawBacks(); if (!$('pip').hidden && V?.res) { $('pipT').textContent = L(V.res.over ? 'recapM' : 'recapR'); $('pipc').textContent = pipList[pipI] ? pipText(pipList[pipI]) : ''; }
   tblKey = ''; drawTables(); if (mode !== 'home') { $('where').querySelector('small').textContent = solo ? L(tut ? 'tutbtn' : 'practice') : L('table', code); $('last').textContent = ''; }
   if (mode === 'wait') drawWait(); if (mode === 'game') { refresh(); if (!$('res').hidden) results(); }
 }

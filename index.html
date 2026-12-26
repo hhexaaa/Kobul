@@ -5,7 +5,7 @@
 <meta name="description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
 <meta property="og:title" content="Kobul card game">
 <meta property="og:description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
-<meta name="kobul-version" content="517cec9729ba">
+<meta name="kobul-version" content="035088f604dd">
 <meta name="theme-color" content="#0b3640">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='8' fill='%23e8412a' stroke='%23ffd9b8' stroke-width='4'/%3E%3Cpath d='M20 38c-6 0-6-9 1-9 0-9 13-10 15-3 3-6 14-3 12 4 6 0 6 8 0 8Z' fill='%23ffd9b8'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.look=JSON.parse(localStorage.getItem("k-look"))||"dawn"}catch{document.documentElement.dataset.look="dawn"}</script>
@@ -158,6 +158,10 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .opts label{font-size:14px;font-weight:600}
+.hrh{margin:22px 0 8px;font-size:17px}.hr{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.sw{display:flex;align-items:center;gap:12px;background:var(--mist);border-radius:14px;padding:9px 14px;min-height:56px;cursor:pointer;line-height:1.25}.sw b{display:block;font-size:15px}.sw small{font-weight:400;font-size:13px}
+.sw input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}.sw i{flex:none;width:46px;height:28px;border-radius:14px;background:#8a9a9d;position:relative;transition:background .2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.sw input:checked+i{background:var(--red)}.sw input:checked+i::after{transform:translateX(18px)}.sw input:focus-visible+i{outline:3px solid #ffd35c;outline-offset:2px}.sw:has(input:disabled){opacity:.55;cursor:default}
 .acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .acts p{margin:0;font-weight:600}
 @media(max-width:520px){#wait .panel{padding:16px}.opts{grid-template-columns:1fr 1fr}#seats{gap:8px}}
@@ -168,8 +172,9 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 <div class="opts"><label><span data-i="grid"></span><select id="oGrid"><option value="4">4 (2×2)</option><option value="6">6 (3×2)</option><option value="8">8 (4×2)</option><option value="9">9 (3×3)</option><option value="12">12 (4×3)</option><option value="16">16 (4×4)</option></select></label>
 <label><span data-i="until"></span><select id="oTarget"><option value="0" data-i="one">One round</option><option value="50" data-i="p50">50 points</option><option value="100" data-i="p100">100 points</option><option value="200" data-i="p200">200 points</option></select></label>
 <label><span data-i="timer"></span><select id="oTime"><option value="30" data-i="s30">30 seconds</option><option value="60" data-i="s60">60 seconds</option><option value="0" data-i="s0">No timer</option></select></label>
-<label><span data-i="snapping"></span><select id="oSnap"><option value="1" data-i="on">On</option><option value="0" data-i="off">Off</option></select></label></div>
+<label><span data-i="botlvl"></span><select id="oBot"><option value="1" data-i="b1"></option><option value="2" data-i="b2"></option><option value="3" data-i="b3"></option></select></label></div>
 <div class="acts"><button class="btn" id="bStart" data-i="deal">Deal the cards</button><button class="btn alt" id="bBot" data-i="addbot">Add a bot</button><p id="whint"></p></div>
+<h3 class="hrh" data-i="house"></h3><div class="hr"><label class="sw"><input type="checkbox" id="r_snap" role="switch"><i></i><span><b data-i="r_snap"></b><small data-i="d_snap"></small></span></label><label class="sw"><input type="checkbox" id="r_dbl" role="switch"><i></i><span><b data-i="r_dbl"></b><small data-i="d_dbl"></small></span></label><label class="sw"><input type="checkbox" id="r_other" role="switch"><i></i><span><b data-i="r_other"></b><small data-i="d_other"></small></span></label><label class="sw"><input type="checkbox" id="r_give" role="switch"><i></i><span><b data-i="r_give"></b><small data-i="d_give"></small></span></label><label class="sw"><input type="checkbox" id="r_tie" role="switch"><i></i><span><b data-i="r_tie"></b><small data-i="d_tie"></small></span></label></div>
 </div></main>
 
 <style>
@@ -279,7 +284,7 @@ body.play{background:#0b3640}
 #res .hd{display:flex;align-items:center;gap:14px}#res .hd .av{width:64px;animation:hop .5s ease-in-out infinite alternate}@keyframes hop{to{transform:translateY(-8px) rotate(4deg)}}
 #res li.w{background:var(--sun)}
 #res li b{display:block;line-height:1.2;overflow-wrap:anywhere}#res li span{font-size:14px}
-#res li em{font-style:normal;font-weight:800}#res li strong{font:400 26px/1 var(--head);text-align:right}
+#res li strong span{font-size:inherit}#res li em{font-style:normal;font-weight:800}#res li strong{font:400 26px/1 var(--head);text-align:right}
 #res li em small,#res li strong small{display:block;font:400 13px/1.2 Figtree,sans-serif}
 dialog{border:0;border-radius:24px;padding:22px;max-width:600px;width:calc(100% - 24px);max-height:88%;color:var(--ink)}
 dialog::backdrop{background:#0b3640cc}
@@ -296,6 +301,23 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 .pw .card{margin:0 auto 6px}
 #toast{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:50;background:#fff;color:var(--ink);font-weight:600;border-radius:14px;padding:10px 18px;box-shadow:0 8px 24px #04161b66;width:max-content;max-width:calc(100% - 32px)}
 </style>
+<style>
+#pip{position:fixed;z-index:27;right:18px;bottom:18px;width:250px;background:#fff;color:#16272c;border-radius:20px;box-shadow:0 18px 50px #0006,0 0 0 1px #0000000f;overflow:hidden}
+@media(max-width:1190px){#pip{bottom:auto;top:58px;right:10px;width:216px}}
+#pipbar{display:flex;gap:4px;padding:10px 12px 0}#pipbar i{flex:1;height:4px;border-radius:2px;background:#00000018;overflow:hidden}#pipbar b{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:0 50%}#pipbar .done b{transform:none}#pipbar .now b{animation:fill linear forwards}@keyframes fill{to{transform:none}}
+#pip header{display:flex;align-items:center;padding:0 2px 0 14px;height:36px;font-weight:800;font-size:15px}#pip header span{margin-right:auto}#pipX{height:36px}#pipX svg{width:18px}
+#pipgo{display:block;width:100%;border:0;background:none;padding:0;text-align:center}
+#pipst{position:relative;height:86px;margin:0 10px;border-radius:14px;background:var(--mist);overflow:hidden}#pipst .card{position:absolute;left:0;top:0}#pipst .in{transition:none}
+.pa{position:absolute;top:23px;width:40px}.pa.big{width:58px;top:14px;margin-left:-9px}.pn{position:absolute;top:24px;font:400 32px/1.2 var(--head);font-weight:800;color:#5b6b6f}.pn.ok{color:var(--red)}
+#pipc{display:block;min-height:56px;padding:8px 14px 12px;font-weight:600;font-size:14px;line-height:1.3;text-wrap:balance}
+.again{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px}.again span{text-align:center;opacity:.42;filter:grayscale(1);transition:opacity .3s}.again span.yes{opacity:1;filter:none}.again .av{width:36px;margin:auto}.again small{font-size:13px;display:block}.again b{width:100%;font-size:15px}
+.mini{display:block;width:44px;aspect-ratio:5/7;border-radius:6px;border:2.5px solid #fff;background:var(--back) center/100% 100%;box-shadow:0 2px 6px #0004;flex:none}
+.unl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;background:var(--sun);border-radius:16px;padding:12px 14px;margin-bottom:14px}.unl b{display:block;line-height:1.25}.lnk{border:0;background:none;padding:4px 0;min-height:32px;font-weight:800;color:var(--redd);text-decoration:underline}
+#bkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin:12px 0 20px}#bkl button{border:3px solid transparent;border-radius:16px;background:var(--mist);padding:10px 4px 8px;line-height:1.2;display:grid;justify-items:center;align-content:start;gap:6px;color:var(--ink)}#bkl button[aria-pressed=true]{border-color:var(--ink)}#bkl b{font-size:14px}#bkl small{font-size:13px}#bkl .mini{width:54px;position:relative}
+.mini.lock{filter:grayscale(.85) brightness(.72)}.mini.lock svg{position:absolute;inset:0;margin:auto;width:26px;stroke:#fff;fill:#0006;stroke-width:2}
+#rtable{display:flex;flex-wrap:wrap;gap:6px;background:var(--mist);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px}#rtable b{width:100%}#rtable span{border-radius:10px;padding:3px 10px;background:#fff;color:#16272c;font-weight:600}#rtable .n{text-decoration:line-through;opacity:.6}
+</style>
+<aside id="pip" hidden><div id="pipbar" aria-hidden="true"></div><header><span id="pipT"></span><button class="ic" id="pipX"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></header><button id="pipgo"><div id="pipst" aria-hidden="true"></div><span id="pipc" role="status"></span></button></aside>
 <section id="res" hidden aria-live="polite"></section>
 <style>
 #bChat{position:relative}#unread{position:absolute;right:1px;top:3px;min-width:19px;height:19px;border-radius:10px;background:#e5243b;color:#fff;font:800 13px/19px Figtree,sans-serif;padding:0 5px}
@@ -317,13 +339,13 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 <form id="fChat"><input id="say1" maxlength="120" autocomplete="off" enterkeyhint="send"><button class="btn" data-i="sendmsg"></button></form></section>
 <div id="toast" role="alert" hidden></div>
 <dialog id="statsD"><h2 data-i="wTitle"></h2><div id="sbody"></div><p data-i="wNote" class="note"></p><div class="acts" style="margin-top:16px"><button class="btn" id="bStatsX" data-i="done"></button><button class="btn alt" id="bWipe"></button></div></dialog>
-<dialog id="looks"><h2 data-i="looks"></h2><p data-i="looksub"></p><div id="lkl"></div><button class="btn" id="bLookX" data-i="done"></button></dialog>
-<dialog id="rules"><div id="rtext"></div>
+<dialog id="looks"><h2 data-i="looks"></h2><p data-i="looksub"></p><div id="lkl"></div><h3 data-i="backs"></h3><p data-i="backsub"></p><div id="bkl"></div><button class="btn" id="bLookX" data-i="done"></button></dialog>
+<dialog id="rules"><div id="rtable" hidden></div><div id="rtext"></div>
 <button class="btn" id="bClose" style="margin-top:12px" data-i="got">Got it</button></dialog>
 
 <script src="mqtt.min.js?v=c73b6ade"></script>
 <script src="net.js?v=948b0ee0"></script>
-<script src="engine.js?v=d27a4053"></script>
-<script src="lang.js?v=a3582767"></script>
-<script src="app.js?v=a656d695"></script>
+<script src="engine.js?v=a201e4aa"></script>
+<script src="lang.js?v=8a31c0ac"></script>
+<script src="app.js?v=fa611103"></script>
 </body></html>
