@@ -47,6 +47,7 @@ Everyone gets a block of face-down cards. You peek at a few of them once, then r
 
 - **Your own card:** you get rid of it.
 - **Another player's card:** it goes, and you give them one of your cards in its place.
+- **Double snap:** whoever snaps first, and nobody else, can snap one more card of that rank before the next discard.
 
 **Call Kobul** at any time to end the round. Every card flips over. If your total is the lowest, you score 0. If somebody is lower or ties with you, you score your total plus 10. Everyone else scores their own total, and the lowest score wins the match.
 

@@ -44,7 +44,7 @@ class Game {
     for (const p of this.ps) { p.hand = this.deck.splice(-each); p.mem = {}; p.ready = false; p.peeked = []; }
     this.disc = [this.deck.pop()]; this.discN++;
     this.turn = (this.first + this.round - 1) % this.ps.length;
-    this.caller = -1; this.drawn = null; this.pw = null; this.look = null; this.snapOpen = false; this.missed = []; this.give = null; this.res = null;
+    this.caller = -1; this.drawn = null; this.pw = null; this.look = null; this.snapOpen = false; this.missed = []; this.snapper = null; this.give = null; this.res = null;
     this.age = 0; this.log('deal'); this.to('peek');
     return true;
   }
@@ -55,7 +55,7 @@ class Game {
   forget(q, s) { for (const p of this.ps) delete p.mem[q + ':' + s]; }
 
   top() { return this.disc[this.disc.length - 1]; }
-  discard(c) { this.disc.push(c); this.discN++; this.snapOpen = this.o.snap; this.missed = []; }
+  discard(c) { this.disc.push(c); this.discN++; this.snapOpen = this.o.snap; this.missed = []; this.snapper = null; }
   pull() {
     if (!this.deck.length) { const t = this.disc.pop(); this.deck = shuffle(this.disc); this.disc = [t]; }
     return this.deck.length ? this.deck.pop() : null;
@@ -152,13 +152,14 @@ class Game {
       }
       case 'snap': {        // your own card, or anyone else's (a.q)
         const k = a.q == null ? i : a.q, q = this.ps[k];
-        if (!this.snapOpen || !['draw', 'drawn', 'power', 'look'].includes(ph) || !q || !Number.isInteger(a.s) || q.hand[a.s] == null || !p.hand.some(x => x != null) || a.c !== this.top() || this.missed.includes(i)) return false;
+        if (!this.snapOpen || !['draw', 'drawn', 'power', 'look'].includes(ph) || !q || !Number.isInteger(a.s) || q.hand[a.s] == null || !p.hand.some(x => x != null) || a.c !== this.top() || this.missed.includes(i) || (this.snapper != null && this.snapper !== i)) return false;
         const c = q.hand[a.s];
         if (rank(c) === rank(this.top())) {
           q.hand[a.s] = null; this.forget(k, a.s); if (k !== i) this.give = { p: i, q: k, s: a.s };
           if (this.look && this.look[0] === k && this.look[1] === a.s) this.look = [k, -1];   /* it was being looked at */
-          this.disc.push(c); this.discN++; this.snapOpen = false;
-          this.log('snap', { p: i, q: k, s: a.s, c });
+          this.disc.push(c); this.discN++;
+          const second = this.snapper === i; if (second) this.snapOpen = false; else this.snapper = i;   // the first to snap, and nobody else, may snap once more
+          this.log('snap', { p: i, q: k, s: a.s, c, d: second ? 1 : 0 });
         } else {
           this.missed.push(i);
           let z = p.hand.indexOf(null); if (z < 0) z = p.hand.length < MAX_HAND ? p.hand.length : -1;
@@ -211,7 +212,7 @@ class Game {
   }
   snapSlot(i) {
     /* a match this bot knows about, as [player, slot]: its own first, then another player's if it has something bad to give */
-    if (!this.snapOpen || this.missed.includes(i) || !this.slots(i).length) return null;
+    if (!this.snapOpen || this.missed.includes(i) || (this.snapper != null && this.snapper !== i) || !this.slots(i).length) return null;
     const m = this.ps[i].mem, r = rank(this.top()), hit = j => this.slots(j).find(s => m[j + ':' + s] != null && rank(m[j + ':' + s]) === r && val(m[j + ':' + s]) >= 0);
     const s = hit(i); if (s != null) return [i, s];
     if (this.slots(i).some(x => this.est(i, x) > 6)) for (let j = 0; j < this.ps.length; j++) if (j !== i) { const x = hit(j); if (x != null) return [j, x]; }
@@ -227,7 +228,7 @@ class Game {
     const r = this.phase === 'reveal';
     return {
       o: this.o, round: this.round, phase: this.phase, stamp: this.stamp, turn: this.turn, caller: this.caller, pw: this.pw, look: this.look, cc: this.callable(), give: this.give,
-      deck: this.deck.length, disc: this.disc.slice(-4), snap: this.snapOpen, n: this.n, ev: this.ev,
+      deck: this.deck.length, disc: this.disc.slice(-4), snap: this.snapOpen, sn: this.snapper, n: this.n, ev: this.ev,
       ps: this.ps.map(p => ({ id: p.id, name: p.name, av: p.av, bot: p.bot, gone: p.gone, score: p.score, r: p.ready, pk: this.phase === 'peek' && !p.ready ? p.peeked : [], h: r ? p.hand : p.hand.map(c => c == null ? 0 : 1) })),
       res: this.res
     };

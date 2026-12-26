@@ -123,7 +123,7 @@ function slotAct(q, s) {
   }
 }
 const canTrade = () => V.phase === 'look' && V.pw === 'see' && V.turn === ME && V.look[0] !== V.caller && !!V.ps[V.look[0]]?.h[V.look[1]] && V.ps[ME].h.some(x => x);
-const canSnap = () => V.snap && ME >= 0 && ME !== V.caller && ['draw', 'drawn', 'power', 'look'].includes(V.phase) && V.ps[ME].h.some(x => x);
+const canSnap = () => V.snap && !V.give && (V.sn == null || V.sn === ME) && ME >= 0 && ME !== V.caller && ['draw', 'drawn', 'power', 'look'].includes(V.phase) && V.ps[ME].h.some(x => x);
 function refresh() {
   if (!V || mode !== 'game') return;
   const ph = V.phase, my = V.turn === ME, act_ = !['peek', 'called', 'reveal'].includes(ph);
@@ -153,7 +153,7 @@ function refresh() {
   ds.setAttribute('aria-label', L('aDisc', RN[rank(top_()) - 1])); ds.classList.toggle('can', my && !ui.snap && !V.give && ph === 'drawn' && (!tut || STEPS[V.tut]?.t === 'toss'));
   const hd = $('held'), mine = my && ph === 'drawn'; hd.classList.toggle('full', mine); const pwr = ph === 'power' && ['own', 'spy', 'see', 'swap'].includes(V.pw) ? V.pw : ''; if (hd.dataset.p !== pwr) { hd.dataset.p = pwr; hd.innerHTML = pwr ? `<span class="pwr"><svg viewBox="0 0 24 24"><use href="#${pwr}"/></svg></span>` : ''; }
   if (!mine) { if (!pwr) hd.replaceChildren(); } else if (!hd.firstChild) hd.append(mk(SEC?.held, okc(SEC?.held))); else setC(hd.firstChild, SEC?.held, okc(SEC?.held));
-  ds.lastChild.textContent = L(canSnap() ? 'snapHere' : 'discards'); ds.classList.toggle('open', canSnap() && (!tut || STEPS[V.tut]?.t === 'snap'));
+  ds.lastChild.textContent = L(canSnap() ? (V.sn === ME ? 'snap2' : 'snapHere') : 'discards'); ds.classList.toggle('open', canSnap() && (!tut || STEPS[V.tut]?.t === 'snap'));
   say(); spot(act_ ? V.turn : -1);
 }
 function spot(q) {      // one highlight that glides from player to player
@@ -269,7 +269,7 @@ function play(e, R, oldSec, oldV) {
     case 'toss': S.flip(); toDisc(R['h' + e.p], { flip: [mine ? 1 : 0, 1], dur: 500 }); return 520;
     case 'look': S.flip(); return 380;
     case 'bswap': { const b = e.q + ':' + e.r; S.flip(); S.flip(.25); fly(R[at], G_(b), { dest: S_(b), dur: 900, bend: 60, lift: 30 }); const sc = mine ? oldSec?.c?.[b] : null; fly(R[b], G_(at), { c: sc, flip: [okc(sc) ? 1 : 0, 0], dest: S_(at), dur: 900, bend: 60, lift: 30 }); setTimeout(() => { ring(G_(at)); ring(G_(b)); }, 900); return 1000; }
-    case 'snap': S.snap(); toDisc(R[at], { flip: [0, 1], dur: 400, ease: inn, lift: 50, quiet: 1, land: () => { burst(geo(ds)); shake($('game'), 7); } }); pop(e.p, L('snap')); return 700;
+    case 'snap': S.snap(); toDisc(R[at], { flip: [0, 1], dur: 400, ease: inn, lift: 50, quiet: 1, land: () => { burst(geo(ds)); shake($('game'), 7); } }); pop(e.p, L(e.d ? 'dbl' : 'snap')); return 700;
     case 'give': { const b = e.q + ':' + e.r; S.flip(.1); fly(R[at], G_(b), { dest: S_(b), dur: 720, bend: 40, lift: 40, land: () => ring(G_(b)) }); return 800; }
     case 'miss': S.bad(); if (mine && R[at] && Math.hypot(R[at].x - G_(at).x, R[at].y - G_(at).y) > 20) fly(R[at], G_(at), { dest: S_(at), dur: 380, lift: 10, ease: out, land: () => shake(S_(at), 7) }); else shake(S_(at), 7); if (e.z >= 0) { const z = e.p + ':' + e.z; fly(R.deck, G_(z), { dest: S_(z), delay: 380 }); } pop(e.p, L('oops')); return 950;
     case 'call': S.call(); boom('Kobul!', mine ? L('boomMe') : L('boomO', V.ps[e.p].name)); return 1700;
@@ -315,7 +315,7 @@ function dragDrop() {
 /* called as a new view arrives, before anything is redrawn */
 function dragView(v, fresh) {
   if (!drag) return; const mine = fresh.some(e => e.p === ME && ['snap', 'miss', 'swap', 'toss'].includes(e.t)), moved = fresh.some(e => e.t === 'bswap' && [e.p + ':' + e.s, e.q + ':' + e.r].includes(drag.k));
-  if (mine) dragOff(); else if (moved || !['draw', 'drawn', 'power', 'look'].includes(v.phase) || (drag.held && v.phase !== 'drawn') || (drag.wait && !drag.held && !v.snap)) dragBack();
+  if (mine) dragOff(); else if (moved || !['draw', 'drawn', 'power', 'look'].includes(v.phase) || (drag.held && v.phase !== 'drawn') || (drag.wait && !drag.held && (!v.snap || (v.sn != null && v.sn !== ME)))) dragBack();
 }
 {
   let d = null; const game = $('game');
