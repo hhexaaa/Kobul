@@ -247,3 +247,5 @@
 :root[data-look=dawn] #toast{background:#ffffff;color:#0d3e46}
 :root[data-look] small{letter-spacing:normal!important}
 :root[data-look] #game.tut #mid{min-height:calc(var(--w)*1.4 + 50px)}
+@media(max-height:690px){:root[data-look] #mid{min-height:calc(var(--w)*1.4 + 50px)}}
+@media(max-height:620px){#say{min-height:68px!important}}

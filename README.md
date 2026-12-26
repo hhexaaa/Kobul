@@ -11,7 +11,7 @@ Free, in the browser, on phone or computer. No account and nothing to install.
 
 [How to play](#how-to-play) · [Features](#features) · [Screenshots](#screenshots) · [Run it yourself](#run-it-yourself) · [Bahasa Indonesia](#bahasa-indonesia)
 
-<img src="docs/gameplay.gif" alt="A round of Kobul: the deck is shuffled and dealt, two cards are peeked at, and a drawn card is dragged into the hand" width="760">
+<img src="docs/gameplay.webp" alt="A round of Kobul: cards are dealt and peeked at, a drawn 2 is dragged onto a king, a matching 4 is snapped, and calling Kobul ends the round with a recap" width="900">
 
 </div>
 
