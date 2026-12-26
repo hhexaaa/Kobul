@@ -1,0 +1,248 @@
+/* Kobul themes. Each block restyles the same game; "mist" is the base look in index.html. */
+
+/* Studio */
+.lk-studio{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Crect%20width%3D%27100%27%20height%3D%27140%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M0.0%200h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M0.0%200h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M0.0%200h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M66.8%200h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M66.8%200h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M66.8%200h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M66.8%200h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M66.8%200h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M66.8%200h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M33.4%2035h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M33.4%2035h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M33.4%2035h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M33.4%2035h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M33.4%2035h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M33.4%2035h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%2035h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%2035h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%2035h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M0.0%2070h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M0.0%2070h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M0.0%2070h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M66.8%2070h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M66.8%2070h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M66.8%2070h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M66.8%2070h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M66.8%2070h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M66.8%2070h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M33.4%20105h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M33.4%20105h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M33.4%20105h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M33.4%20105h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M33.4%20105h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M33.4%20105h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%20105h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%20105h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%20105h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3C/svg%3E")}
+:root[data-look=studio]{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Crect%20width%3D%27100%27%20height%3D%27140%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M0.0%200h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M0.0%200h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M0.0%200h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M66.8%200h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M66.8%200h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M66.8%200h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M66.8%200h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M66.8%200h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M66.8%200h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M33.4%2035h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M33.4%2035h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M33.4%2035h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M33.4%2035h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M33.4%2035h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M33.4%2035h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%2035h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%2035h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%2035h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M0.0%2070h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M0.0%2070h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M0.0%2070h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M66.8%2070h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M66.8%2070h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M66.8%2070h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M66.8%2070h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M66.8%2070h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M66.8%2070h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M33.4%20105h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M33.4%20105h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M33.4%20105h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M33.4%20105h33a33%2033%200%200%201%20-33%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M33.4%20105h22a22%2022%200%200%201%20-22%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M33.4%20105h11a11%2011%200%200%201%20-11%2011z%27%20fill%3D%27%232438ff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%20105h-33a33%2033%200%200%200%2033%2033z%27%20fill%3D%27%234456ff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%20105h-22a22%2022%200%200%200%2022%2022z%27%20fill%3D%27%23ffffff%27/%3E%3Cpath%20d%3D%27M100.19999999999999%20105h-11a11%2011%200%200%200%2011%2011z%27%20fill%3D%27%232438ff%27/%3E%3C/svg%3E")!important;--head:"Manrope",sans-serif;--red:#2438ff;--redd:#2438ff;--mist:#f1f1ee;--sun:#dfe3ff;--ink:#111111;--deep:#111111}
+:root[data-look=studio] body{font-family:"Manrope",system-ui,sans-serif;background:#ffffff fixed}
+:root[data-look=studio] #scene{display:none}
+:root[data-look=studio] body.play{background:#f1f1ee fixed}
+:root[data-look=studio] h1,:root[data-look=studio] h2,:root[data-look=studio] #bar b,:root[data-look=studio] #kob,:root[data-look=studio] .sum,:root[data-look=studio] #res strong,:root[data-look=studio] .code strong,:root[data-look=studio] #boom div,:root[data-look=studio] #bKob{font-weight:800!important;letter-spacing:-.05em}
+:root[data-look=studio] .hero h1{color:#111111;text-shadow:none;font-size:clamp(62px,12vw,136px)}
+:root[data-look=studio] .hero p{color:#111111;font-weight:600}
+:root[data-look=studio] #fan::before{content:"";position:absolute;left:50%;top:6%;width:min(92%,430px);aspect-ratio:1.5;translate:-50% 0;border-radius:999px;background:#2438ff;}
+:root[data-look=studio] #bar,:root[data-look=studio] .play #bar{color:#111;--claude-color:#111}
+:root[data-look=studio] body:not(.play) #bar{color:#111111}
+:root[data-look=studio] #lang,:root[data-look=studio] .play #lang{background:#e6e6e1}
+:root[data-look=studio] #lang button[aria-pressed=true]{background:#2438ff;color:#fff}
+:root[data-look=studio] .btn{background:#2438ff;color:#fff;box-shadow:none;border-radius:999px}
+:root[data-look=studio] .btn:active{transform:scale(.96);box-shadow:none}
+:root[data-look=studio] .btn.alt{background:#ffffff;color:#111111;box-shadow:none}
+:root[data-look=studio] .panel .btn.alt,:root[data-look=studio] #res .btn.alt{background:#f1f1ee}
+:root[data-look=studio] .panel{background:#ffffff;box-shadow:0 0 0 1px #e2e2dd,0 24px 60px #00000014;border-radius:28px}
+:root[data-look=studio] input,:root[data-look=studio] select{border-color:transparent;background:#f1f1ee;border-radius:14px}
+:root[data-look=studio] #avs button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px #2438ff}
+:root[data-look=studio] .seat,:root[data-look=studio] #emo button,:root[data-look=studio] .pile,:root[data-look=studio] #bKob,:root[data-look=studio] .pile small{color:#111}
+:root[data-look=studio] #say,:root[data-look=studio] #msg{color:#111}
+:root[data-look=studio] #last{color:#55554f}
+:root[data-look=studio] .who div span{opacity:1;color:#55554f}
+:root[data-look=studio] #emo button{background:#e6e6e1}
+:root[data-look=studio] #bKob{color:#fff}
+:root[data-look=studio] #say .btn:not(.alt){color:#fff}
+:root[data-look=studio] #mid::before{border-radius:28px;background:#ffffff;inset:2% max(0px,calc(50% - 330px));box-shadow:inset 0 0 0 1.5px #e2e2dd,0 18px 40px #0000000d}
+:root[data-look=studio] #mid{min-height:calc(var(--w)*1.4 + 66px)}
+:root[data-look=studio] #held{box-shadow:inset 0 0 0 2px #e2e2dd}
+:root[data-look=studio] .pile small{top:calc(100% + 7px)}
+:root[data-look=studio] #disc.open small{color:#2438ff}
+:root[data-look=studio] .slot.none{background:#0000000a;box-shadow:inset 0 0 0 1.5px #00000024}
+:root[data-look=studio] #spot{background:#ffffff;box-shadow:0 10px 30px #00000014;border-radius:24px}
+:root[data-look=studio] .b,:root[data-look=studio] .f{border-radius:calc(var(--w)*.1);box-shadow:0 1px 2px #0002,0 6px 14px #0000001f}
+:root[data-look=studio] .b{border:calc(var(--w)*.045) solid #fff}
+:root[data-look=studio] .f{color:#111111;font-weight:800;letter-spacing:-.06em}
+:root[data-look=studio] .f.r{color:#f03a2e}
+:root[data-look=studio] .f u{background:#111111}
+:root[data-look=studio] .can::after{box-shadow:0 0 0 3px #2438ff}
+:root[data-look=studio] .ring circle{stroke:#00000018}
+:root[data-look=studio] .ring circle+circle,:root[data-look=studio] .go circle+circle{stroke:#2438ff}
+:root[data-look=studio] .bd,:root[data-look=studio] #held .pwr{background:#2438ff;color:#fff}
+:root[data-look=studio] .sum{border:0;background:#111;color:#fff}
+:root[data-look=studio] .sum.low{background:#2438ff;color:#fff}
+:root[data-look=studio] #boom div{box-shadow:none;padding:22px 0 24px;}
+:root[data-look=studio] #res{border-radius:28px 28px 0 0}
+:root[data-look=studio] #res h2{color:#111111}
+:root[data-look=studio]{--fog:#f1f1ee}
+:root[data-look=studio] .lock .hand::after,:root[data-look=studio] #boom div{color:#fff}
+:root[data-look=studio] .dragging #disc::after{border-color:#2438ff}
+:root[data-look=studio] .dragging #disc.drop::after{background:#2438ff33}
+:root[data-look=studio] #disc.open small{font-weight:800}
+:root[data-look=studio] .st.e{border-color:#11111133;color:#111111}
+:root[data-look=studio] .st{background:#f1f1ee}
+:root[data-look=studio] #res li{background:#f1f1ee}
+:root[data-look=studio] #res li.w{background:#dfe3ff}
+:root[data-look=studio] dialog{background:#ffffff}
+:root[data-look=studio] #toast{background:#111111;color:#fff}
+
+/* Velvet */
+.lk-velvet{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Crect%20width%3D%27100%27%20height%3D%27140%27%20fill%3D%27%234a1020%27/%3E%3Cpath%20d%3D%27M50%2062%20L56%2070%20L50%2078%20L44%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%23ff5d73%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%2051%20L64%2070%20L50%2089%20L36%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%238f2a40%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%2040%20L72%2070%20L50%20100%20L28%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%238f2a40%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%2029%20L80%2070%20L50%20111%20L20%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%23ff5d73%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%2018%20L88%2070%20L50%20122%20L12%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%238f2a40%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%207%20L96%2070%20L50%20133%20L4%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%238f2a40%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%20-4%20L104%2070%20L50%20144%20L-4%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%23ff5d73%27%20stroke-width%3D%272.2%27/%3E%3C/svg%3E")}
+:root[data-look=velvet]{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Crect%20width%3D%27100%27%20height%3D%27140%27%20fill%3D%27%234a1020%27/%3E%3Cpath%20d%3D%27M50%2062%20L56%2070%20L50%2078%20L44%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%23ff5d73%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%2051%20L64%2070%20L50%2089%20L36%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%238f2a40%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%2040%20L72%2070%20L50%20100%20L28%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%238f2a40%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%2029%20L80%2070%20L50%20111%20L20%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%23ff5d73%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%2018%20L88%2070%20L50%20122%20L12%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%238f2a40%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%207%20L96%2070%20L50%20133%20L4%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%238f2a40%27%20stroke-width%3D%272.2%27/%3E%3Cpath%20d%3D%27M50%20-4%20L104%2070%20L50%20144%20L-4%2070Z%27%20fill%3D%27none%27%20stroke%3D%27%23ff5d73%27%20stroke-width%3D%272.2%27/%3E%3C/svg%3E")!important;--head:"Sora",sans-serif;--red:#ff5d73;--redd:#a82540;--mist:#f7e6e2;--sun:#ffd2cb;--ink:#2b0a14;--deep:#2b0a14}
+:root[data-look=velvet] body{font-family:"Sora",system-ui,sans-serif;background:#2b0a14 fixed}
+:root[data-look=velvet] #scene{display:none}
+:root[data-look=velvet] body.play{background:#1f070e fixed}
+:root[data-look=velvet] h1,:root[data-look=velvet] h2,:root[data-look=velvet] #bar b,:root[data-look=velvet] #kob,:root[data-look=velvet] .sum,:root[data-look=velvet] #res strong,:root[data-look=velvet] .code strong,:root[data-look=velvet] #boom div,:root[data-look=velvet] #bKob{font-weight:700!important;letter-spacing:-.05em}
+:root[data-look=velvet] .hero h1{color:#ff5d73;text-shadow:none;font-size:clamp(62px,12vw,136px)}
+:root[data-look=velvet] .hero p{color:#ffe9e6;font-weight:600}
+:root[data-look=velvet] #fan::before{content:"";position:absolute;left:50%;top:6%;width:min(92%,430px);aspect-ratio:1.5;translate:-50% 0;border-radius:999px;background:#5a1b2c;}
+:root[data-look=velvet] #bar,:root[data-look=velvet] .play #bar{color:#ffe9e6;--claude-color:#ffe9e6}
+:root[data-look=velvet] body:not(.play) #bar{color:#ffe9e6}
+:root[data-look=velvet] #lang,:root[data-look=velvet] .play #lang{background:#ffffff17}
+:root[data-look=velvet] #lang button[aria-pressed=true]{background:#ff5d73;color:#2b0a14}
+:root[data-look=velvet] .btn{background:#ff5d73;color:#2b0a14;box-shadow:none;border-radius:16px}
+:root[data-look=velvet] .btn:active{transform:scale(.96);box-shadow:none}
+:root[data-look=velvet] .btn.alt{background:#fff6f3;color:#2b0a14;box-shadow:none}
+:root[data-look=velvet] .panel .btn.alt,:root[data-look=velvet] #res .btn.alt{background:#f7e6e2}
+:root[data-look=velvet] .panel{background:#fff6f3;box-shadow:0 24px 60px #0000002e;border-radius:28px}
+:root[data-look=velvet] input,:root[data-look=velvet] select{border-color:transparent;background:#f7e6e2;border-radius:14px}
+:root[data-look=velvet] #avs button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px #ff5d73}
+:root[data-look=velvet] .seat,:root[data-look=velvet] #emo button,:root[data-look=velvet] .pile,:root[data-look=velvet] #bKob,:root[data-look=velvet] .pile small{color:#ffe9e6}
+:root[data-look=velvet] #say,:root[data-look=velvet] #msg{color:#ffe9e6}
+:root[data-look=velvet] #last{color:#d9aaa6}
+:root[data-look=velvet] .who div span{opacity:1;color:#d9aaa6}
+:root[data-look=velvet] #emo button{background:#ffffff17}
+:root[data-look=velvet] #bKob{color:#2b0a14}
+:root[data-look=velvet] #say .btn:not(.alt){color:#2b0a14}
+:root[data-look=velvet] #mid::before{border-radius:999px;background:#3a0f1c;inset:2% max(0px,calc(50% - 330px));box-shadow:inset 0 0 0 1.5px #5a1b2c}
+:root[data-look=velvet] #mid{min-height:calc(var(--w)*1.4 + 66px)}
+:root[data-look=velvet] #held{box-shadow:inset 0 0 0 2px #5a1b2c}
+:root[data-look=velvet] .pile small{top:calc(100% + 7px)}
+:root[data-look=velvet] #disc.open small{color:#ffb3a8}
+:root[data-look=velvet] .slot.none{background:#ffffff12;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+:root[data-look=velvet] #spot{background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff33;border-radius:24px}
+:root[data-look=velvet] .b,:root[data-look=velvet] .f{border-radius:calc(var(--w)*.13);box-shadow:0 8px 18px #0008}
+:root[data-look=velvet] .b{border:calc(var(--w)*.045) solid #fff}
+:root[data-look=velvet] .f{color:#2b0a14;font-weight:700;letter-spacing:-.06em}
+:root[data-look=velvet] .f.r{color:#e02c48}
+:root[data-look=velvet] .f u{background:#2b0a14}
+:root[data-look=velvet] .can::after{box-shadow:0 0 0 3px #ffb3a8,0 0 16px 2px #ffb3a888}
+:root[data-look=velvet] .ring circle{stroke:#ffffff2e}
+:root[data-look=velvet] .ring circle+circle,:root[data-look=velvet] .go circle+circle{stroke:#ffb3a8}
+:root[data-look=velvet] .bd,:root[data-look=velvet] #held .pwr{background:#ffb3a8;color:#2b0a14}
+:root[data-look=velvet] .sum{border:0;background:#fff6f3;color:#2b0a14}
+:root[data-look=velvet] .sum.low{background:#ffb3a8;color:#2b0a14}
+:root[data-look=velvet] #boom div{box-shadow:none;padding:22px 0 24px;}
+:root[data-look=velvet] #res{border-radius:28px 28px 0 0}
+:root[data-look=velvet] #res h2{color:#2b0a14}
+:root[data-look=velvet]{--fog:#f7e6e2}
+:root[data-look=velvet] .lock .hand::after,:root[data-look=velvet] #boom div{color:#2b0a14}
+:root[data-look=velvet] .dragging #disc::after{border-color:#ffb3a8}
+:root[data-look=velvet] .dragging #disc.drop::after{background:#ffb3a833}
+:root[data-look=velvet] #disc.open small{font-weight:800}
+:root[data-look=velvet] .st.e{border-color:#2b0a1433;color:#2b0a14}
+:root[data-look=velvet] .st{background:#f7e6e2}
+:root[data-look=velvet] #res li{background:#f7e6e2}
+:root[data-look=velvet] #res li.w{background:#ffd2cb}
+:root[data-look=velvet] dialog{background:#fff6f3}
+:root[data-look=velvet] #toast{background:#fff6f3;color:#2b0a14}
+
+/* Block */
+.lk-block{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Crect%20width%3D%27100%27%20height%3D%27140%27%20fill%3D%27%23ff4f9a%27/%3E%3Cpath%20d%3D%27M0%200H100L0%20140Z%27%20fill%3D%27%23141414%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2770%27%20r%3D%2727%27%20fill%3D%27%23ffc22e%27/%3E%3Cpath%20d%3D%27M50%2043a27%2027%200%200%201%200%2054z%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E")}
+:root[data-look=block]{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Crect%20width%3D%27100%27%20height%3D%27140%27%20fill%3D%27%23ff4f9a%27/%3E%3Cpath%20d%3D%27M0%200H100L0%20140Z%27%20fill%3D%27%23141414%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2770%27%20r%3D%2727%27%20fill%3D%27%23ffc22e%27/%3E%3Cpath%20d%3D%27M50%2043a27%2027%200%200%201%200%2054z%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E")!important;--head:"Unbounded",sans-serif;--red:#141414;--redd:#141414;--mist:#fff0c4;--sun:#ffb8d6;--ink:#141414;--deep:#141414}
+:root[data-look=block] body{font-family:"Archivo",system-ui,sans-serif;background:#ffc22e fixed}
+:root[data-look=block] #scene{display:none}
+:root[data-look=block] body.play{background:#ffc22e fixed}
+:root[data-look=block] h1,:root[data-look=block] h2,:root[data-look=block] #bar b,:root[data-look=block] #kob,:root[data-look=block] .sum,:root[data-look=block] #res strong,:root[data-look=block] .code strong,:root[data-look=block] #boom div,:root[data-look=block] #bKob{font-weight:800!important;letter-spacing:-.06em}
+:root[data-look=block] .hero h1{color:#141414;text-shadow:none;font-size:clamp(62px,12vw,112px)}
+:root[data-look=block] .hero p{color:#141414;font-weight:600}
+:root[data-look=block] #fan::before{content:"";position:absolute;left:50%;top:6%;width:min(92%,430px);aspect-ratio:1.5;translate:-50% 0;border-radius:0;background:#ff4f9a;rotate:-6deg;border:3px solid #141414;}
+:root[data-look=block] #bar,:root[data-look=block] .play #bar{color:#141414;--claude-color:#141414}
+:root[data-look=block] body:not(.play) #bar{color:#141414}
+:root[data-look=block] #lang,:root[data-look=block] .play #lang{background:#ffffff}
+:root[data-look=block] #lang button[aria-pressed=true]{background:#141414;color:#ffffff}
+:root[data-look=block] .btn{background:#141414;color:#ffffff;box-shadow:none;border-radius:14px}
+:root[data-look=block] .btn:active{transform:scale(.96);box-shadow:none}
+:root[data-look=block] .btn.alt{background:#ffffff;color:#141414;box-shadow:none}
+:root[data-look=block] .panel .btn.alt,:root[data-look=block] #res .btn.alt{background:#fff0c4}
+:root[data-look=block] .panel{background:#ffffff;box-shadow:0 24px 60px #0000002e;border-radius:28px}
+:root[data-look=block] input,:root[data-look=block] select{border-color:transparent;background:#fff0c4;border-radius:14px}
+:root[data-look=block] #avs button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px #141414}
+:root[data-look=block] .seat,:root[data-look=block] #emo button,:root[data-look=block] .pile,:root[data-look=block] #bKob,:root[data-look=block] .pile small{color:#141414}
+:root[data-look=block] #say,:root[data-look=block] #msg{color:#141414}
+:root[data-look=block] #last{color:#4a3a08}
+:root[data-look=block] .who div span{opacity:1;color:#4a3a08}
+:root[data-look=block] #emo button{background:#ffffff}
+:root[data-look=block] #bKob{color:#ffffff}
+:root[data-look=block] #say .btn:not(.alt){color:#ffffff}
+:root[data-look=block] #mid::before{border-radius:28px;background:#ff4f9a;inset:2% max(0px,calc(50% - 330px));box-shadow:0 0 0 3px #141414}
+:root[data-look=block] #mid{min-height:calc(var(--w)*1.4 + 66px)}
+:root[data-look=block] #held{box-shadow:inset 0 0 0 2px #14141455}
+:root[data-look=block] .pile small{top:calc(100% + 7px)}
+:root[data-look=block] #disc.open small{color:#fff}
+:root[data-look=block] .slot.none{background:#0000000a;box-shadow:inset 0 0 0 1.5px #00000024}
+:root[data-look=block] #spot{background:#ffffff;box-shadow:0 0 0 3px #141414;border-radius:24px}
+:root[data-look=block] .b,:root[data-look=block] .f{border-radius:calc(var(--w)*.09);box-shadow:none}
+:root[data-look=block] .b{border:calc(var(--w)*.03) solid #141414}
+:root[data-look=block] .f{border:calc(var(--w)*.03) solid #141414}
+:root[data-look=block] .f{color:#141414;font-weight:800;letter-spacing:-.06em}
+:root[data-look=block] .f.r{color:#e8263c}
+:root[data-look=block] .f u{background:#141414}
+:root[data-look=block] .can::after{box-shadow:0 0 0 3px #2457ff}
+:root[data-look=block] .ring circle{stroke:#00000018}
+:root[data-look=block] .ring circle+circle,:root[data-look=block] .go circle+circle{stroke:#2457ff}
+:root[data-look=block] .bd,:root[data-look=block] #held .pwr{background:#2457ff;color:#fff}
+:root[data-look=block] .sum{border:0;background:#ffffff;color:#141414}
+:root[data-look=block] .sum.low{background:#2457ff;color:#fff}
+:root[data-look=block] #boom div{box-shadow:none;padding:22px 0 24px;background:#2457ff;}
+:root[data-look=block] #res{border-radius:28px 28px 0 0}
+:root[data-look=block] #res h2{color:#141414}
+:root[data-look=block]{--fog:#fff0c4}
+:root[data-look=block] .lock .hand::after,:root[data-look=block] #boom div{color:#fff}
+:root[data-look=block] .dragging #disc::after{border-color:#2457ff}
+:root[data-look=block] .dragging #disc.drop::after{background:#2457ff33}
+:root[data-look=block] #disc.open small{font-weight:800}
+:root[data-look=block] #disc.open small{color:#141414;text-decoration:underline 2px}
+:root[data-look=block] .st.e{border-color:#14141433;color:#141414}
+:root[data-look=block] .st{background:#fff0c4}
+:root[data-look=block] #res li{background:#fff0c4}
+:root[data-look=block] #res li.w{background:#ffb8d6}
+:root[data-look=block] dialog{background:#ffffff}
+:root[data-look=block] #toast{background:#141414;color:#fff}
+
+/* Dawn */
+.lk-dawn{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27a%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23ff8f6b%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23f4532f%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%27100%27%20height%3D%27140%27%20fill%3D%27url%28%23a%29%27/%3E%3Cpath%20d%3D%27M0%2062C22%2042%2038%2074%2058%2058S88%2048%20100%2062V140H0Z%27%20fill%3D%27%23fff%27%20fill-opacity%3D%270.18%27/%3E%3Cpath%20d%3D%27M0%2086C22%2066%2038%2098%2058%2082S88%2072%20100%2086V140H0Z%27%20fill%3D%27%23fff%27%20fill-opacity%3D%270.24%27/%3E%3Cpath%20d%3D%27M0%20110C22%2090%2038%20122%2058%20106S88%2096%20100%20110V140H0Z%27%20fill%3D%27%23fff%27%20fill-opacity%3D%270.32%27/%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2732%27%20r%3D%2712%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.85%27/%3E%3C/svg%3E")}
+:root[data-look=dawn]{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20140%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27a%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23ff8f6b%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23f4532f%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%27100%27%20height%3D%27140%27%20fill%3D%27url%28%23a%29%27/%3E%3Cpath%20d%3D%27M0%2062C22%2042%2038%2074%2058%2058S88%2048%20100%2062V140H0Z%27%20fill%3D%27%23fff%27%20fill-opacity%3D%270.18%27/%3E%3Cpath%20d%3D%27M0%2086C22%2066%2038%2098%2058%2082S88%2072%20100%2086V140H0Z%27%20fill%3D%27%23fff%27%20fill-opacity%3D%270.24%27/%3E%3Cpath%20d%3D%27M0%20110C22%2090%2038%20122%2058%20106S88%2096%20100%20110V140H0Z%27%20fill%3D%27%23fff%27%20fill-opacity%3D%270.32%27/%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2732%27%20r%3D%2712%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.85%27/%3E%3C/svg%3E")!important;--head:"Outfit",sans-serif;--red:#dd421e;--redd:#b93414;--mist:#eaf4f1;--sun:#ffdccb;--ink:#0d3e46;--deep:#0d3e46}
+:root[data-look=dawn] body{font-family:"Outfit",system-ui,sans-serif;background:linear-gradient(#ffb59a,#ffe0c9 45%,#bfe0dc 75%,#7fbcbb) fixed}
+:root[data-look=dawn] #scene{display:none}
+:root[data-look=dawn] body.play{background:linear-gradient(#0f5a63,#17808a 55%,#5cb3ae) fixed}
+:root[data-look=dawn] h1,:root[data-look=dawn] h2,:root[data-look=dawn] #bar b,:root[data-look=dawn] #kob,:root[data-look=dawn] .sum,:root[data-look=dawn] #res strong,:root[data-look=dawn] .code strong,:root[data-look=dawn] #boom div,:root[data-look=dawn] #bKob{font-weight:700!important;letter-spacing:-.045em}
+:root[data-look=dawn] .hero h1{color:#0d3e46;text-shadow:none;font-size:clamp(62px,12vw,136px)}
+:root[data-look=dawn] .hero p{color:#0d3e46;font-weight:600}
+:root[data-look=dawn] #fan::before{content:"";position:absolute;left:50%;top:6%;width:min(92%,430px);aspect-ratio:1.5;translate:-50% 0;border-radius:999px;background:#ffffff66;}
+:root[data-look=dawn] #bar,:root[data-look=dawn] .play #bar{color:#ffffff;--claude-color:#ffffff}
+:root[data-look=dawn] body:not(.play) #bar{color:#0d3e46}
+:root[data-look=dawn] #lang,:root[data-look=dawn] .play #lang{background:#ffffff2e}
+:root[data-look=dawn] #lang button[aria-pressed=true]{background:#dd421e;color:#fff}
+:root[data-look=dawn] .btn{background:#dd421e;color:#fff;box-shadow:0 6px 16px #dd421e4d;border-radius:18px}
+:root[data-look=dawn] .btn:active{transform:scale(.96);box-shadow:none}
+:root[data-look=dawn] .btn.alt{background:#ffffff;color:#0d3e46;box-shadow:none}
+:root[data-look=dawn] .panel .btn.alt,:root[data-look=dawn] #res .btn.alt{background:#eaf4f1}
+:root[data-look=dawn] .panel{background:#ffffff;box-shadow:0 24px 60px #0000002e;border-radius:28px}
+:root[data-look=dawn] input,:root[data-look=dawn] select{border-color:transparent;background:#eaf4f1;border-radius:14px}
+:root[data-look=dawn] #avs button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px #dd421e}
+:root[data-look=dawn] .seat,:root[data-look=dawn] #emo button,:root[data-look=dawn] .pile,:root[data-look=dawn] #bKob,:root[data-look=dawn] .pile small{color:#ffffff}
+:root[data-look=dawn] #say,:root[data-look=dawn] #msg{color:#ffffff}
+:root[data-look=dawn] #last{color:#e2f4f1}
+:root[data-look=dawn] .who div span{opacity:1;color:#e2f4f1}
+:root[data-look=dawn] #emo button{background:#ffffff2e}
+:root[data-look=dawn] #bKob{color:#fff}
+:root[data-look=dawn] #say .btn:not(.alt){color:#fff}
+:root[data-look=dawn] #mid::before{border-radius:999px;background:#ffffff2b;inset:2% max(0px,calc(50% - 330px));box-shadow:inset 0 0 0 1.5px #ffffff40}
+:root[data-look=dawn] #mid{min-height:calc(var(--w)*1.4 + 66px)}
+:root[data-look=dawn] #held{box-shadow:inset 0 0 0 2px #ffffff40}
+:root[data-look=dawn] .pile small{top:calc(100% + 7px)}
+:root[data-look=dawn] #disc.open small{color:#fff3c9}
+:root[data-look=dawn] .slot.none{background:#ffffff12;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+:root[data-look=dawn] #spot{background:#ffffff26;box-shadow:inset 0 0 0 1.5px #ffffff33;border-radius:24px}
+:root[data-look=dawn] .b,:root[data-look=dawn] .f{border-radius:calc(var(--w)*.16);box-shadow:0 6px 16px #06323a4d}
+:root[data-look=dawn] .b{border:calc(var(--w)*.045) solid #fff}
+:root[data-look=dawn] .f{color:#0d3e46;font-weight:700;letter-spacing:-.06em}
+:root[data-look=dawn] .f.r{color:#e5432a}
+:root[data-look=dawn] .f u{background:#0d3e46}
+:root[data-look=dawn] .can::after{box-shadow:0 0 0 3px #fff3c9,0 0 16px 2px #fff3c988}
+:root[data-look=dawn] .ring circle{stroke:#ffffff2e}
+:root[data-look=dawn] .ring circle+circle,:root[data-look=dawn] .go circle+circle{stroke:#fff3c9}
+:root[data-look=dawn] .bd,:root[data-look=dawn] #held .pwr{background:#fff3c9;color:#0d3e46}
+:root[data-look=dawn] .sum{border:0;background:#ffffff;color:#0d3e46}
+:root[data-look=dawn] .sum.low{background:#fff3c9;color:#0d3e46}
+:root[data-look=dawn] #boom div{box-shadow:none;padding:22px 0 24px;}
+:root[data-look=dawn] #res{border-radius:28px 28px 0 0}
+:root[data-look=dawn] #res h2{color:#0d3e46}
+:root[data-look=dawn]{--fog:#eaf4f1}
+:root[data-look=dawn] .lock .hand::after,:root[data-look=dawn] #boom div{color:#fff}
+:root[data-look=dawn] .dragging #disc::after{border-color:#fff3c9}
+:root[data-look=dawn] .dragging #disc.drop::after{background:#fff3c933}
+:root[data-look=dawn] #disc.open small{font-weight:800}
+:root[data-look=dawn] .st.e{border-color:#0d3e4633;color:#0d3e46}
+:root[data-look=dawn] .st{background:#eaf4f1}
+:root[data-look=dawn] #res li{background:#eaf4f1}
+:root[data-look=dawn] #res li.w{background:#ffdccb}
+:root[data-look=dawn] dialog{background:#ffffff}
+:root[data-look=dawn] #toast{background:#ffffff;color:#0d3e46}
+:root[data-look] small{letter-spacing:normal!important}

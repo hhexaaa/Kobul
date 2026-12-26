@@ -37,7 +37,7 @@ function av(i) {
   const cl = 'M-34 9C-45 9-44-6-32-6-34-21-13-24-8-12-3-24 19-20 17-6 31-9 35 9 22 9Z', cols = ['#ffd9b8', '#ff9d7c', '#f7684a', '#c93520'];
   const cloud = (x, y, s, f) => `<g transform="translate(${x} ${y}) scale(${s * f} ${s})">` + cols.map((c, i) => `<path transform="translate(-4 ${2 - i}) scale(${1 - i * .24})" d="${cl}" fill="${c}"/>`).join('') + '</g>';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" preserveAspectRatio="none"><rect width="100" height="140" fill="#e8412a"/>${cloud(30, 24, .9, 1)}${cloud(80, 52, .9, -1)}${cloud(26, 82, 1, 1)}${cloud(76, 112, 1, -1)}${cloud(14, 134, .8, 1)}</svg>`;
-  document.documentElement.style.setProperty('--back', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  const u = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, st = document.createElement('style'); st.textContent = `:root,.lk-mist{--back:${u}}`; document.head.prepend(st);
 }
 const RN = ['A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'];
 const okc = c => Number.isInteger(c) && c >= 0 && c < 208;
@@ -225,7 +225,7 @@ function confetti() {
 }
 function boom(h, sub) {
   const d = document.createElement('div'); d.innerHTML = `${esc(h)}<small>${esc(sub)}</small>`; $('boom').replaceChildren(d); if (still()) return void setTimeout(() => d.remove(), 1600);
-  const r = 'rotate(-4deg)'; d.animate([{ transform: `${r} scaleY(0)` }, { transform: `${r} scaleY(1)`, offset: .13, easing: 'linear' }, { transform: `${r} scaleY(1)`, offset: .86, easing: 'cubic-bezier(.6,0,.9,.4)' }, { transform: `${r} scaleY(0)` }], { duration: 2300, easing: 'cubic-bezier(.2,1.3,.4,1)' }).onfinish = () => d.remove();
+  const r = 'rotate(-4deg)'; d.animate([{ transform: `${r} scaleY(0)`, easing: 'cubic-bezier(.2,1.4,.4,1)' }, { transform: `${r} scaleY(1)`, offset: .13, easing: 'linear' }, { transform: `${r} scaleY(1)`, offset: .86, easing: 'cubic-bezier(.6,0,.9,.4)' }, { transform: `${r} scaleY(0)` }], { duration: 2300 }).onfinish = () => d.remove();
   shake($('game'), 5);
 }
 const shake = (e, a = 8) => { if (still() || !e) return; e.animate(Array.from({ length: 13 }, (_, i) => ({ translate: `${Math.sin(i * 1.57) * a * Math.pow(1 - i / 12, 1.5)}px 0` })), { duration: 420 }); };
@@ -514,12 +514,20 @@ $('deck').onclick = () => { if ($('deck').classList.contains('can')) send({ t: '
 $('disc').onclick = () => { if (!$('disc').classList.contains('can')) return; if (V.phase === 'drawn') send({ t: 'toss' }); else { ui.take = !ui.take; refresh(); } };
 $('bKob').onclick = () => { if (V?.cc && ME >= 0) { $('bKob').disabled = true; ui.snap = ui.take = false; send({ t: 'call' }); } };
 addEventListener('keydown', e => { if (mode === 'game' && e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey && V && canSnap()) { ui.snap = !ui.snap; refresh(); } });
+/* themes: [key, name, table colour, plate colour]. Each player picks their own; the choice stays on their device. */
+const LOOKS = [['dawn', 'Dawn', 'linear-gradient(#0f5a63,#5cb3ae)', '#ffffff33'], ['studio', 'Studio', '#dededa', '#fff'], ['velvet', 'Velvet', '#1f070e', '#4a1424'], ['block', 'Block', '#ffc22e', '#ff4f9a'], ['mist', 'Mist', 'linear-gradient(#0b3640,#3f7f82)', '#1d6a74']];
+function setLook(k) {
+  if (!LOOKS.some(l => l[0] === k)) k = 'dawn'; document.documentElement.dataset.look = k;
+  document.querySelectorAll('#lkl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); refresh();
+}
+$('lkl').append(...LOOKS.map(([k, n, bg, pl]) => { const b = document.createElement('button'), p = document.createElement('span'); b.dataset.k = k; p.className = 'pv lk-' + k; p.style.background = bg; p.style.setProperty('--pl', pl); p.append(mk(null), mk({ dawn: 26, studio: 37, velvet: 24, block: 12, mist: 14 }[k], true)); b.append(p, n); b.onclick = () => { store('k-look', k, localStorage); setLook(k); }; return b; }));
+setLook(document.documentElement.dataset.look); $('bLook').onclick = () => $('looks').showModal(); $('bLookX').onclick = () => $('looks').close(); document.fonts?.ready.then(() => refresh());
 function setLang(l, keep) {
   lang = l; if (!keep) store('k-lang', l, localStorage); document.documentElement.lang = l;
   document.querySelectorAll('[data-i]:not(#emo *)').forEach(e => e.textContent = L(e.dataset.i)); document.querySelectorAll('[data-p]').forEach(e => e.placeholder = L(e.dataset.p));
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
   document.documentElement.style.setProperty('--called', JSON.stringify(L('called')));
-  for (const [id, k] of [['bRules', 'help'], ['bSound', 'sound'], ['bLeave', 'leave'], ['bKob', 'call'], ['avs', 'animal'], ['code', 'tcodeph']]) $(id).setAttribute('aria-label', L(k));
+  for (const [id, k] of [['bRules', 'help'], ['bSound', 'sound'], ['bLeave', 'leave'], ['bLook', 'looks'], ['bKob', 'call'], ['avs', 'animal'], ['code', 'tcodeph']]) $(id).setAttribute('aria-label', L(k));
   $('emo').innerHTML = L('em').map((e, i) => `<button data-i="${i}">${e}</button>`).join('');
   $('rtext').innerHTML = L('rules'); $('pw').append(...[6, 8, 10, 12, 25].map((c, i) => { const d = document.createElement('div'); d.append(mk(c, true), L('pw')[i]); return d; }));
   tblKey = ''; drawTables(); if (mode !== 'home') { $('where').querySelector('small').textContent = solo ? L('practice') : L('table', code); $('last').textContent = ''; }

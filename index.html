@@ -7,7 +7,8 @@
 <meta property="og:description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
 <meta name="theme-color" content="#0b3640">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='8' fill='%23e8412a' stroke='%23ffd9b8' stroke-width='4'/%3E%3Cpath d='M20 38c-6 0-6-9 1-9 0-9 13-10 15-3 3-6 14-3 12 4 6 0 6 8 0 8Z' fill='%23ffd9b8'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Shrikhand&display=swap">
+<script>try{document.documentElement.dataset.look=JSON.parse(localStorage.getItem("k-look"))||"dawn"}catch{document.documentElement.dataset.look="dawn"}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Figtree:wght@400;600;800&family=Manrope:wght@400;600;800&family=Outfit:wght@400;600;700;800&family=Shrikhand&family=Sora:wght@400;600;700;800&family=Unbounded:wght@800&display=swap">
 <style>
 :root{color-scheme:light;--deep:#0b3640;--teal:#14525c;--mist:#e8f0ec;--ink:#0f2f37;--red:#e8412a;--redd:#b52c19;--sun:#ffd9b8;--head:Shrikhand,"Cooper Black",Georgia,serif}
 *{box-sizing:border-box;min-width:0}
@@ -38,7 +39,7 @@ h1,h2{font-family:var(--head);font-weight:400;line-height:1.05;margin:0}
 .f u{position:absolute;right:7%;top:7%;width:27%;aspect-ratio:1;border-radius:50%;background:#0b3640;text-decoration:none;display:grid;place-items:center}
 .f u svg{width:68%;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><link rel="stylesheet" href="themes.css?v=53a5566f"></head><body>
 
 <style>
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
@@ -87,7 +88,7 @@ h1,h2{font-family:var(--head);font-weight:400;line-height:1.05;margin:0}
 #lang{display:flex;border-radius:12px;background:#ffffff40;padding:3px;margin-right:2px}.play #lang{background:#ffffff1f}
 #lang button{border:0;background:none;min-height:38px;min-width:40px;border-radius:9px;font-weight:800;font-size:14px}
 #lang button[aria-pressed=true]{background:#fff;color:var(--ink)}
-@media(max-width:480px){#lang button{min-width:32px}#bar{padding:6px 8px;gap:2px}.ic{width:40px}}
+@media(max-width:480px){#lang button{min-width:32px}#bar{padding:6px 8px;gap:0}.ic{width:38px}#bar b{line-height:1}#bar b small{display:block;margin:3px 0 0;font-size:13px}}
 #bar b small{font:600 14px Figtree,sans-serif;margin-left:10px;opacity:.85}
 .ic{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;flex:none}
 .ic:hover{background:#ffffff33}
@@ -95,7 +96,8 @@ h1,h2{font-family:var(--head);font-weight:400;line-height:1.05;margin:0}
 .mute .on{display:none}
 </style>
 <header id="bar"><b><span id="where"></span></b>
-<div id="lang" role="group" aria-label="Language / Bahasa"><button data-l="en" lang="en" aria-label="English">EN</button><button data-l="id" lang="id" aria-label="Bahasa Indonesia">ID</button></div><button class="ic" id="bRules" aria-label="How to play"><svg viewBox="0 0 24 24"><use href="#q"/></svg></button>
+<div id="lang" role="group" aria-label="Language / Bahasa"><button data-l="en" lang="en" aria-label="English">EN</button><button data-l="id" lang="id" aria-label="Bahasa Indonesia">ID</button></div><button class="ic" id="bLook"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.600 0 2-1 1.500-2.200C12.800 17 14 16 15.500 16H18a3 3 0 0 0 3-3.500C20.500 7 16.500 3 12 3Z"/><path d="M7.500 12v.1M9.500 7.800v.1M14.500 7.800v.1"/></svg></button>
+<button class="ic" id="bRules" aria-label="How to play"><svg viewBox="0 0 24 24"><use href="#q"/></svg></button>
 <button class="ic" id="bSound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="on" d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg></button>
 <button class="ic" id="bLeave" aria-label="Leave table" hidden><svg viewBox="0 0 24 24"><use href="#x"/></svg></button>
 </header>
@@ -177,7 +179,7 @@ body.play{background:#0b3640}
 .who .av{width:38px;flex:none;transition:transform .3s}
 .turn .who .av{transform:scale(1.18) rotate(-4deg)}
 .gone .who .av{opacity:.4}
-.who div{line-height:1.15;font-size:14px;font-weight:600;overflow:hidden}
+.who div{line-height:1.3;font-size:14px;font-weight:600;overflow:hidden}
 .who div b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who div span{font-size:13px;font-weight:400;opacity:.9;white-space:nowrap}
 .a{position:relative;flex:none}.a .ring{position:absolute;inset:-5px;overflow:visible;transform:rotate(-90deg);visibility:hidden}
@@ -241,7 +243,7 @@ body.play{background:#0b3640}
 #fly .card{position:absolute;left:0;top:0;will-change:transform}#fly .f,#fly .b{box-shadow:none}
 #fly .sh{position:absolute;inset:0;border-radius:calc(var(--w)*.12);background:#03141a}
 #fly .rg{position:absolute;left:0;top:0;width:100px;height:100px;margin:-50px;border-radius:50%;border:5px solid #ffd35c}
-#mist{position:fixed;inset:-10%;z-index:35;pointer-events:none;overflow:hidden}#mist i{position:absolute;width:110%;height:90%;border-radius:50%;background:radial-gradient(closest-side,#eef5f1 55%,#eef5f100)}
+#mist{position:fixed;inset:-10%;z-index:35;pointer-events:none;overflow:hidden}#mist i{position:absolute;width:110%;height:90%;border-radius:50%;background:radial-gradient(closest-side,var(--fog,#eef5f1) 55%,transparent)}
 #fly .in{transition:none}
 #fly s{position:absolute;width:10px;height:14px;border-radius:2px}
 #boom{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-items:center;overflow:hidden}
@@ -272,19 +274,25 @@ body.play{background:#0b3640}
 dialog{border:0;border-radius:24px;padding:22px;max-width:600px;width:calc(100% - 24px);max-height:88%;color:var(--ink)}
 dialog::backdrop{background:#0b3640cc}
 dialog h2{font-size:30px;color:var(--red)}dialog h3{margin:16px 0 4px;font-size:17px}
-dialog p,dialog ul{margin:6px 0}dialog ul{padding-left:20px}
+dialog p,dialog ul{margin:6px 0}
+#lkl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0 18px}
+#lkl button{border:3px solid transparent;border-radius:20px;background:var(--mist);padding:6px 6px 8px;font-weight:700;min-height:44px}
+#lkl button[aria-pressed=true]{border-color:var(--ink)}
+#lkl span.pv{--w:38px;display:flex;justify-content:center;align-items:center;gap:7px;height:96px;border-radius:13px;margin-bottom:7px;position:relative;overflow:hidden}
+#lkl .pv::before{content:"";position:absolute;inset:14px 12px;border-radius:14px;background:var(--pl)}dialog ul{padding-left:20px}
 .pw{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;--w:min(68px,17vw);text-align:center;font-size:14px;line-height:1.3;font-weight:600;margin-top:8px}
 .pw .card{margin:0 auto 6px}
 #toast{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:50;background:#fff;color:var(--ink);font-weight:600;border-radius:14px;padding:10px 18px;box-shadow:0 8px 24px #04161b66;width:max-content;max-width:calc(100% - 32px)}
 </style>
 <section id="res" hidden aria-live="polite"></section>
 <div id="toast" role="alert" hidden></div>
+<dialog id="looks"><h2 data-i="looks"></h2><p data-i="looksub"></p><div id="lkl"></div><button class="btn" id="bLookX" data-i="done"></button></dialog>
 <dialog id="rules"><div id="rtext"></div>
 <button class="btn" id="bClose" style="margin-top:12px" data-i="got">Got it</button></dialog>
 
 <script src="mqtt.min.js?v=c73b6ade"></script>
 <script src="net.js?v=ba9196ac"></script>
 <script src="engine.js?v=4c0bc804"></script>
-<script src="lang.js?v=74563ca9"></script>
-<script src="app.js?v=2900dfd9"></script>
+<script src="lang.js?v=2ef2cfbd"></script>
+<script src="app.js?v=17e2849b"></script>
 </body></html>

@@ -1,10 +1,87 @@
+<div align="center">
+
 # Kobul
 
-An online memory card game for 2 to 6 players, in English and Indonesian. Play with friends or bots.
+**A memory card game you play online with friends.**
+Peek at your cards, remember them, and call Kobul when you think your hand is the lowest.
 
-Plain HTML and JavaScript with no build step: open `index.html` through any web server.
+### [Play now](https://hhexaaa.github.io/Kobul/)
 
-- `engine.js`: the rules and the bots
-- `app.js`: drawing, animation, sound and tables
-- `lang.js`: all text in both languages
-- `net.js`: the online connection
+Free, in the browser, on phone or computer. No account and nothing to install.
+
+[How to play](#how-to-play) · [Features](#features) · [Screenshots](#screenshots) · [Run it yourself](#run-it-yourself) · [Bahasa Indonesia](#bahasa-indonesia)
+
+<img src="docs/gameplay.gif" alt="A round of Kobul: the deck is shuffled and dealt, two cards are peeked at, and a drawn card is dragged into the hand" width="760">
+
+</div>
+
+## Features
+
+- **Online tables for 2 to 6 players.** Create a table and send the invite link, or join an open one from the lobby.
+- **Bots** to practise against or to fill empty seats. If a player drops out, a bot plays for them until they return.
+- **Six hand sizes,** from 4 cards (2×2) to 16 cards (4×4).
+- **Five themes.** Each player picks their own, even at the same table.
+- **English and Indonesian,** switchable at any time.
+
+## How to play
+
+Everyone gets a block of face-down cards. You peek at a few of them once, then rely on your memory. The lowest total wins.
+
+**On your turn,** draw from the deck and either swap that card with one of yours or discard it. You can also take the top discard and swap it in.
+
+**Powers** work when you draw a card and discard it:
+
+| Card | Power | Points |
+| :--- | :--- | ---: |
+| A to 6 | None | 1 to 6 |
+| 7, 8 | Look at one of your own cards | 7, 8 |
+| 9, 10 | Swap a card with another player without looking | 9, 10 |
+| J, Q | See another player's card | 11, 12 |
+| Black K | See another player's card, then swap it if you want | 13 |
+| Red K | None | −1 |
+
+**Snap** at any time, even when it isn't your turn: drag one of your cards onto the discard pile if it has the same rank as the top card. The first correct snap gets rid of that card. A wrong snap costs you a penalty card.
+
+**Call Kobul** at any time to end the round. Every card flips over. If nobody is lower than you, you score 0. If somebody is, you score your total plus 10. Everyone else scores their own total, and the lowest score wins the match.
+
+## Screenshots
+
+| Home | Online table |
+| :---: | :---: |
+| <img src="docs/home.png" alt="Home screen with name, animal picker and lobby"> | <img src="docs/table.png" alt="Waiting room with four players and the table settings"> |
+| **Using a black king** | **End of a match** |
+| <img src="docs/power.png" alt="Looking at another player's card before deciding to swap"> | <img src="docs/result.png" alt="Final scores after calling Kobul"> |
+
+### On your phone
+
+<p align="center"><img src="docs/phones.png" alt="Kobul on a phone: a turn in progress, a 3×3 hand in Indonesian, and the theme picker" width="760"></p>
+
+### Themes
+
+<p align="center"><img src="docs/themes.png" alt="The same turn in the Dawn, Studio, Velvet, Block and Mist themes" width="900"></p>
+
+## Run it yourself
+
+Kobul is plain HTML, CSS and JavaScript with no build step.
+
+```sh
+git clone https://github.com/hhexaaa/Kobul.git
+cd Kobul
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`.
+
+| File | What it does |
+| :--- | :--- |
+| `engine.js` | Rules, scoring and bots |
+| `app.js` | Drawing, animation, sound and tables |
+| `net.js` | Online connection |
+| `lang.js` | All text in both languages |
+| `themes.css` | The themes |
+
+**How online play works:** the host's browser runs the game, and players exchange messages through two public MQTT servers. Cards that only one player may see are encrypted for that player. To use your own MQTT server, change `SERVERS` in `net.js`.
+
+## Bahasa Indonesia
+
+Kobul adalah permainan kartu ingatan yang dimainkan online bersama teman. Intip beberapa kartumu, ingat baik-baik, lalu bilang Kobul kalau kamu yakin nilaimu paling rendah. Gratis, langsung di browser, tanpa akun. [Main sekarang](https://hhexaaa.github.io/Kobul/) dan tekan **ID** di bagian atas untuk bahasa Indonesia.
