@@ -7,6 +7,8 @@ const LOOKC = {      // background top, bottom, text on it, panel, ink, accent, 
   cosmos: ['#070b24', '#355f96', '#eef2ff', '#f8f9ff', '#161a3d', '#5b4be0', '#e9ecfb', '#ffd66b'], royal: ['#06301f', '#0c5236', '#f6efd6', '#fcf9ee', '#10251b', '#8a6508', '#efe9d3', '#e2b93b'] };
 const LINEC = ['#e8543f', '#2f7de1', '#1fa37a', '#a45fd0', '#e0921a', '#5d6b74'];
 
+const QR = '1fdc467f/104b8d41/1755ba5d/1751945d/174c585d/105f6f41/1fd5557f/1fdc00/afb52ed/162833ed/d552646/28cc0c6/9d68b68/13241baa/549c483/9a49ae1/1ed6e982/28f25e7/117144b7/106cf0b/16fe73f5/128b13/1fd0d15e/1052a517/174e99fa/175d9bd6/17401f11/105dbfe2/1fc06992'.split('/').map(r => parseInt(r, 16).toString(2).padStart(29, '0'));   // the website address as a QR code
+
 /* d: { look, head, body, title, sub, star, players: [{ name, svg, hand, tot, score, rs, win }], tAnalysis, lines, tChart, awards: [{ svg, title, value, name }], pts, site, faceSvg } */
 async function makePicture(d) {
   const [bg1, bg2, onBg, panel, ink, acc, soft, hi] = LOOKC[d.look] || LOOKC.dawn, W = 1080, M = 48;
@@ -33,29 +35,37 @@ async function makePicture(d) {
   const cols = Math.max(...d.players.map(p => colsFor(p.hand.length))), rows = Math.max(...d.players.map(p => Math.ceil(p.hand.length / colsFor(p.hand.length)))), cw = Math.min(104, (cell - 28) / cols - 8);
   function paint(H) {
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, bg1); g.addColorStop(1, bg2); c.fillStyle = g; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic';
-    let y = 92; text('Kobul', M, y, F(800, 58, 1), onBg); text(d.sub, W - M, y - 6, F(600, 28), onBg, 'right', 620);
-    y = 132; if (star) c.drawImage(star, M - 8, y, 132, 132); const tl = wrap(d.title, F(800, 60, 1), W - 2 * M - 150).slice(0, 2); tl.forEach((l, i) => text(l, M + 146, y + (tl.length > 1 ? 56 : 88) + i * 64, F(800, tl.length > 1 ? 52 : 60, 1), onBg)); y += 168;
+    let y = 92; text('Kobul', M, y, F(800, 58, 1), onBg); { const x = M + c.measureText('Kobul').width + 18; text(d.tag, x, y - 6, F(600, 28), onBg, 'left', W - M - x - 366); } text(d.sub, W - M, y - 6, F(600, 28), onBg, 'right', 350);
+    y = 132; if (star) c.drawImage(star, M - 8, y, 132, 132); const tl = wrap(d.title, F(800, 60, 1), W - 2 * M - 150).slice(0, 2); tl.forEach((l, i) => text(l, M + 146, y + (tl.length > 1 ? 44 : 64) + i * 56, F(800, tl.length > 1 ? 50 : 60, 1), onBg)); text(d.why, M + 146, y + (tl.length > 1 ? 136 : 110), F(600, 28), onBg, 'left', W - 2 * M - 150); y += 168;
     // the table
-    const hh = rows * (cw * 1.4 + 8), slim = n > 4, dy = slim ? 34 : 0, th = 92 + dy + hh + 128;
+    const hh = rows * (cw * 1.4 + 8), slim = n > 4, dy = slim ? 34 : 0, th = 92 + dy + hh + (d.players.some(p => p.tag) ? 164 : 128);
     d.players.forEach((p, i) => {
       const x = M + i * (cell + gap), mx = x + cell / 2; c.save(); c.globalAlpha = p.win ? .26 : .12; rr(x, y, cell, th, 28); c.fillStyle = ['#111111', '#141414', '#4a1528'].includes(onBg) ? '#ffffff' : onBg; if (!p.win) c.fill(); else { c.globalAlpha = .3; c.fill(); } c.restore(); if (p.win) { rr(x + 2, y + 2, cell - 4, th - 4, 26); c.strokeStyle = hi; c.lineWidth = 5; c.stroke(); }
       if (av[i]) c.drawImage(av[i], slim ? mx - 32 : x + 12, y + 14, slim ? 64 : 60, slim ? 64 : 60); slim ? text(p.name, mx, y + 106, F(800, 23), onBg, 'center', cell - 12) : text(p.name, x + 78, y + 54, F(800, 27), onBg, 'left', cell - 90);
       const k = colsFor(p.hand.length), x0 = mx - (k * (cw + 8) - 8) / 2; p.hand.forEach((v, j) => card(x0 + (j % k) * (cw + 8), y + 88 + dy + Math.floor(j / k) * (cw * 1.4 + 8), cw, v));
-      const by = y + 92 + dy + hh; text(slim ? p.score : d.pts(p.score), mx, by + 58, F(800, 44, 1), onBg, 'center', cell - 16); text(p.note, mx, by + 96, F(600, n > 4 ? 19 : 23), onBg, 'center', cell - 12);
+      const by = y + 92 + dy + hh; text(slim ? p.score : d.pts(p.score), mx, by + 58, F(800, 44, 1), onBg, 'center', cell - 16); text(p.note, mx, by + 96, F(600, n > 4 ? 19 : 23), onBg, 'center', cell - 12); if (p.tag) text(p.tag, mx, by + 130, F(800, n > 4 ? 19 : 23), onBg, 'center', cell - 12);
     });
     y += th + 34;
     // white panel
     const py = y; c.save(); rr(0, py, W, H - py + 60, 44); c.fillStyle = panel; c.fill(); c.restore(); y += 66;
+    // how the game works, for people who have never seen it
+    text(d.tHow, M, y, F(800, 38, 1), ink); y += 24;
+    d.how.forEach((s, i) => { const ls = wrap(s, F(600, 28), W - 2 * M - 62); rr(M, y + 4, 42, 42, 21); c.fillStyle = acc; c.fill(); text(i + 1, M + 21, y + 34, F(800, 25), '#ffffff', 'center'); ls.forEach((t, k) => text(t, M + 62, y + 35 + k * 37, F(600, 28), ink)); y += ls.length * 37 + 18; });
+    y += 8; rr(M, y, W - 2 * M, 196, 22); c.fillStyle = soft; c.fill(); text(d.tWorth, M + 24, y + 42, F(800, 26), ink, 'left', W - 2 * M - 48);
+    d.worth.forEach(([v, s], i) => { const w = (W - 2 * M - 32) / d.worth.length, x = M + 24 + i * w; card(x, y + 64, 76, v); text(s, x + 90, y + 132, F(800, 38, 1), ink, 'left', w - 94); });
+    y += 196 + 66;
     if (d.lines.length) { text(d.tAnalysis, M, y, F(800, 38, 1), ink); y += 20; for (const l of d.lines) { const ls = wrap(l, F(600, 28), W - 2 * M - 34); rr(M, y + 17, 14, 14, 7); c.fillStyle = acc; c.fill(); ls.forEach((t, i) => text(t, M + 34, y + 35 + i * 38, F(600, 28), ink)); y += ls.length * 38 + 16; } y += 68; }
     if (rounds > 1) {
-      text(d.tChart, M, y, F(800, 38, 1), ink); y += 26; const h = 260, lx = M + 54, rx = W - M - 190, cum = d.players.map(p => p.rs.reduce((a, v) => [...a, a[a.length - 1] + v], [0])), top = Math.max(10, ...cum.flat()), low = Math.min(0, ...cum.flat()), X = i => lx + (rx - lx) * i / rounds, Y = v => y + 14 + (h - 14) * (1 - (v - low) / (top - low));
+      text(d.tChart, M, y, F(800, 38, 1), ink); y += 26; const h = 200, lx = M + 54, rx = W - M - 190, cum = d.players.map(p => p.rs.reduce((a, v) => [...a, a[a.length - 1] + v], [0])), top = Math.max(10, ...cum.flat()), low = Math.min(0, ...cum.flat()), X = i => lx + (rx - lx) * i / rounds, Y = v => y + 14 + (h - 14) * (1 - (v - low) / (top - low));
       const step = [5, 10, 20, 25, 50, 100, 200].find(s => (top - low) / s <= 4) || 500; for (let v = 0; v <= top; v += step) { c.strokeStyle = ink + '1f'; c.lineWidth = 2; c.beginPath(); c.moveTo(lx, Y(v)); c.lineTo(rx, Y(v)); c.stroke(); text(v, lx - 14, Y(v) + 8, F(600, 22), ink, 'right'); }
       const every = Math.ceil(rounds / 10); for (let i = 1; i <= rounds; i++) if (i % every === 0 || i === rounds) text(i, X(i), y + h + 34, F(600, 22), ink, 'center');
       const order = cum.map((s, i) => i).sort((a, b) => d.players[a].win - d.players[b].win); for (const i of order) { c.strokeStyle = LINEC[i % 6]; c.lineWidth = d.players[i].win ? 9 : 5; c.lineJoin = c.lineCap = 'round'; c.beginPath(); cum[i].forEach((v, j) => j ? c.lineTo(X(j + rounds - cum[i].length + 1), Y(v)) : c.moveTo(X(rounds - cum[i].length + 1), Y(v))); c.stroke(); rr(X(rounds) - 9, Y(cum[i][cum[i].length - 1]) - 9, 18, 18, 9); c.fillStyle = LINEC[i % 6]; c.fill(); }
       const lab = cum.map((s, i) => ({ i, y: Y(s[s.length - 1]) })).sort((a, b) => a.y - b.y); lab.forEach((l, k) => { if (k) l.y = Math.max(l.y, lab[k - 1].y + 30); }); const over = Math.max(0, lab[lab.length - 1].y - (y + h + 6)); lab.reverse().forEach((l, k) => { l.y = Math.min(l.y, y + h + 6 - k * 30); }); lab.forEach(l => text(d.players[l.i].name, rx + 24, l.y + 8, F(800, 24), LINEC[l.i % 6], 'left', 170)); y += h + 96;
     }
-    if (d.awards.length) { text(d.tAwards, M, y, F(800, 38, 1), ink); y += 24; const k = 2, w = (W - 2 * M - 20) / k; d.awards.forEach((a, i) => { const x = M + (i % k) * (w + 20), yy = y + Math.floor(i / k) * 122; rr(x, yy, w, 106, 22); c.fillStyle = soft; c.fill(); if (aw[i]) c.drawImage(aw[i], x + 14, yy + 15, 76, 76); text(a.title, x + 104, yy + 34, F(600, 22), ink, 'left', w - 116); text(a.value, x + 104, yy + 68, F(800, 32, 1), ink, 'left', w - 116); text(a.name, x + 104, yy + 94, F(600, 21), ink, 'left', w - 116); }); y += Math.ceil(d.awards.length / k) * 122 + 18; }
-    text(d.site, W / 2, y + 26, F(800, 28), acc, 'center'); return Math.ceil(y + 66);
+    if (d.awards.length) { text(d.tAwards, M, y, F(800, 38, 1), ink); y += 24; const k = 2, w = (W - 2 * M - 20) / k; d.awards.forEach((a, i) => { const x = M + (i % k) * (w + 20), yy = y + Math.floor(i / k) * 158; rr(x, yy, w, 142, 22); c.fillStyle = soft; c.fill(); if (aw[i]) c.drawImage(aw[i], x + 14, yy + 33, 76, 76); text(a.title, x + 104, yy + 34, F(600, 22), ink, 'left', w - 116); text(a.value, x + 104, yy + 70, F(800, 32, 1), ink, 'left', w - 116); const vw = c.measureText(String(a.value)).width; text(a.name, x + 118 + vw, yy + 69, F(800, 23), ink, 'left', w - 130 - vw); wrap(a.info, F(600, 20), w - 116).slice(0, 2).forEach((t, j) => text(t, x + 104, yy + 100 + j * 25, F(600, 20), ink)); }); y += Math.ceil(d.awards.length / k) * 158 + 14; }
+    // where to play: a code to scan, since links in a picture cannot be tapped
+    rr(M, y, W - 2 * M, 232, 28); c.fillStyle = soft; c.fill(); rr(M + 20, y + 20, 192, 192, 14); c.fillStyle = '#fff'; c.fill(); const q = Math.floor(168 / QR.length), o = (192 - q * QR.length) / 2; c.fillStyle = '#111'; QR.forEach((r, i) => [...r].forEach((b, j) => { if (b === '1') c.fillRect(Math.round(M + 20 + o) + j * q, Math.round(y + 20 + o) + i * q, q, q); }));
+    text(d.tPlay, M + 244, y + 72, F(800, 40, 1), ink, 'left', W - 2 * M - 270); text(d.play, M + 244, y + 122, F(600, 27), ink, 'left', W - 2 * M - 270); text(d.site, M + 244, y + 174, F(800, 32), acc, 'left', W - 2 * M - 270); return Math.ceil(y + 232 + 48);
   }
-  cv.height = 3000; const H = paint(3000); cv.height = H; c = cv.getContext('2d'); paint(H); return cv;
+  cv.height = 4000; const H = paint(4000); cv.height = H; c = cv.getContext('2d'); paint(H); return cv;
 }

@@ -25,7 +25,7 @@ Free, in the browser, on phone or computer. No account and nothing to install.
 - **Daily challenge.** Everyone gets the same cards each day, three rounds against bots, with a result to share.
 - **Awards and match statistics,** such as your fastest snap in milliseconds.
 - **The game goes on if the host leaves.** Another player takes over with the same cards and scores.
-- **A picture to share** after each match, with everyone's final cards, the scores round by round, and a short analysis.
+- **A picture to share** after each match, with everyone's final cards, the scores round by round, a short analysis, a quick explanation of the game for newcomers, and a code to scan to play.
 - **Private tables** that only people with the link or code can find.
 - **An automatic recap** that acts out the best moments of each round and match in a small window at the side.
 - **One-tap rematch** that keeps the whole group together.
