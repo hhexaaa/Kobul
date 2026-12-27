@@ -25,6 +25,7 @@ Free, in the browser, on phone or computer. No account and nothing to install.
 - **Daily challenge.** Everyone gets the same cards each day, three rounds against bots, with a result to share.
 - **Awards and match statistics,** such as your fastest snap in milliseconds.
 - **The game goes on if the host leaves.** Another player takes over with the same cards and scores.
+- **A picture to share** after each match, with everyone's final cards, the scores round by round, and a short analysis.
 - **Private tables** that only people with the link or code can find.
 - **An automatic recap** that acts out the best moments of each round and match in a small window at the side.
 - **One-tap rematch** that keeps the whole group together.
@@ -76,6 +77,10 @@ Everyone gets a block of face-down cards. You peek at a few of them once, then r
 
 <p align="center"><img src="docs/extras.png" alt="Match awards and statistics, a daily challenge result, and the card backs you can unlock" width="760"></p>
 
+### Share your match
+
+<p align="center"><img src="docs/share.png" alt="The picture you can share after a match: final hands, analysis, a chart of points per round, and awards" width="420"></p>
+
 ### Themes
 
 <p align="center"><img src="docs/themes.png" alt="The same turn in the Dawn, Studio, Velvet, Block and Mist themes" width="900"></p>
@@ -100,6 +105,7 @@ Then open `http://localhost:8000`.
 | :--- | :--- |
 | `engine.js` | Rules, scoring, statistics, recap and bots |
 | `app.js` | Drawing, animation, sound and tables |
+| `share.js` | The match picture |
 | `net.js` | Online connection |
 | `lang.js` | All text in both languages |
 | `themes.css` | The themes |

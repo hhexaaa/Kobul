@@ -400,18 +400,52 @@ function apply(v, sec, g) {      // g: moves of ours that were already played, s
   return ms;
 }
 const AW = { fast: fms, king: n => n + '×', call: n => L('ptsv', n), oops: n => L('off', n), thief: n => n, butter: n => n, snaps: n => n, slow: n => (n / 1000).toFixed(1) + ' s', quick: n => (n / 1000).toFixed(1) + ' s', low: n => L('ptsv', n) };
+/* a few plain sentences on how the match went, from the real numbers; who(i) gives the name to use */
+function analysis(who) {
+  const r = V.res, num = x => Number.isFinite(x) ? x : 0, rs = V.ps.map((_, i) => Array.isArray(r.rs?.[i]) ? r.rs[i].map(num) : []), st = Array.isArray(r.st) ? r.st : [], out = [], w = r.win?.[0], n = Math.max(0, ...rs.map(x => x.length)); if (w == null || !V.ps[w] || !n) return out;
+  const cum = rs.map(x => x.reduce((a, v) => [...a, (a[a.length - 1] || 0) + v], [])), full = cum.every(x => x.length === n), at = (i, k) => cum[i][k], sc = V.ps.map(p => p.score).sort((a, b) => a - b), gap = sc[1] - sc[0];
+  if (n > 1 && full) {
+    let took = 0; for (let k = 0; k < n; k++) if (cum.some((c, i) => i !== w && c[k] < at(w, k))) took = k + 1; let back = -1; for (let k = 0; k < n - 1; k++) if (cum.every((c, i) => i === w || c[k] < at(w, k))) back = k;
+    out.push(!took ? L('anLed', who(w), n) : back >= 0 ? L('anBack', who(w), back + 1, n) : L('anTook', who(w), took + 1));
+  }
+  out.push(r.win.length > 1 ? L('anTie') : gap <= 5 ? L('anClose', gap) : L('anClear', who(w), gap));
+  if (n > 1) { let b = null; rs.forEach((x, i) => x.forEach((v, k) => { if (i !== w && (!b || v > b.v)) b = { i, k, v }; })); if (b && b.v >= 20) out.push(L('anRound', who(b.i), rs[b.i].length === n ? b.k + 1 : 0, b.v)); }
+  const bad = st.map((s, i) => ({ i, m: num(s?.ca) - num(s?.cw) })).sort((a, b) => b.m - a.m)[0]; if (bad?.m > 0) out.push(L('anCalls', who(bad.i), bad.m, bad.m * 10)); else { const ok = st.findIndex(s => num(s?.ca) > 1 && s.ca === s.cw); if (ok >= 0) out.push(L('anPerfect', who(ok), st[ok].ca)); }
+  const sp = st.map((s, i) => ({ i, a: num(s?.avg) })).filter(x => x.a > 0).sort((a, b) => a.a - b.a); if (sp.length > 1) out.push(L('anSpeed', who(sp[0].i), fms(sp[0].a), who(sp[sp.length - 1].i), fms(sp[sp.length - 1].a))); else if (sp.length) out.push(L('anSpeed1', who(sp[0].i), fms(sp[0].a)));
+  return out.slice(0, 5);
+}
+const analysisHTML = () => { const a = analysis(nm); return a.length ? `<h3>${esc(L('analysis'))}</h3><ul class="ana">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; };
+
+/* the picture of the match; it is made first and shared with a second tap, because phones only allow sharing right after a tap */
+let picFile = null, picUrl = '', dl = null;
+async function openPicture() {
+  if (!V?.res?.over) return; const v = V, r = v.res, own = i => v.ps[i].name; picFile = null; $('picimg').removeAttribute('src'); $('picimg').alt = ''; $('picmsg').textContent = L('picmake'); $('picmsg').hidden = false; $('bPicS').disabled = $('bPicD').disabled = true; if (!$('picD').open) $('picD').showModal(); $('picD').scrollTop = 0;
+  try {
+    const rs = getComputedStyle(document.documentElement), aw = (Array.isArray(r.aw) ? r.aw : []).filter(a => a && AW[a.k] && v.ps[a.p] && Number.isFinite(a.v)), nR = Math.max(1, ...(r.rs || []).map(x => x?.length || 0));
+    const cv = await makePicture({ look: document.documentElement.dataset.look, head: rs.getPropertyValue('--head').trim() || 'sans-serif', body: getComputedStyle(document.body).fontFamily, title: L('winO', r.win.map(own).join(L('and')), r.win.length > 1), sub: `${v.o.daily ? L('daily') + ', ' : ''}${dayName(dayKey())} · ${L('nrounds', nR)}`, star: av(v.ps[r.win[0]].av), faceSvg: k => av({ 11: 4, 12: 3, 13: 1 }[k]),
+      players: v.ps.map((p, i) => ({ i, name: p.name, svg: av(p.av), hand: p.h.map(c => okc(c) ? c : null), score: p.score, note: L('lastround', r.tot[i]), rs: Array.isArray(r.rs?.[i]) ? r.rs[i].filter(Number.isFinite) : [], win: r.win.includes(i) })).sort((a, b) => a.score - b.score || b.win - a.win), pts: x => L('pts', x),
+      tAnalysis: L('analysis'), lines: analysis(own), tChart: L('chart'), tAwards: L('awards'), awards: aw.map(a => ({ svg: av(v.ps[a.p].av), title: L('a_' + a.k), value: AW[a.k](a.v), name: own(a.p) })), site: SITE.replace('https://', '').replace(/\/$/, '') });
+    const blob = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png')); picFile = new File([blob], 'kobul-match.png', { type: 'image/png' }); if (picUrl) URL.revokeObjectURL(picUrl); picUrl = URL.createObjectURL(blob);
+    $('picimg').src = picUrl; $('picimg').alt = [L('winO', r.win.map(own).join(L('and')), r.win.length > 1), ...analysis(own)].join('. '); const can = !!navigator.canShare?.({ files: [picFile] }); $('bPicS').hidden = !can; $('bPicD').hidden = !window.KOBUL_SITE && !dl; $('bPicS').disabled = $('bPicD').disabled = false; $('picmsg').textContent = can || !$('bPicD').hidden ? '' : L('pichold'); $('picmsg').hidden = !$('picmsg').textContent;
+  } catch (e) { console.warn('picture', e); $('picmsg').hidden = false; $('picmsg').textContent = L('picfail'); }
+}
+$('bPicS').onclick = () => { if (picFile) navigator.share({ files: [picFile], title: 'Kobul', text: L('pictext') + ' ' + SITE }).catch(e => { if (e?.name !== 'AbortError') toast(L('picfail2')); }); };
+$('bPicD').onclick = () => { if (!picFile) return; if (dl) { dl.save({ filename: picFile.name, data: picFile }).then(() => toast(L('picsaved')), () => {}); return; } const a = document.createElement('a'); a.href = picUrl; a.download = picFile.name; document.body.append(a); a.click(); a.remove(); toast(L('picsaved')); };
+$('bPicX').onclick = () => $('picD').close();
+
 function awardsHTML(anim) {
   const r = V.res, st = Array.isArray(r.st) ? r.st : [], aw = (Array.isArray(r.aw) ? r.aw : []).filter(a => a && AW[a.k] && V.ps[a.p] && Number.isFinite(a.v)); if (!st.length) return '';
   const n = x => Number.isFinite(x) ? x : 0, ms = x => n(x) ? fms(n(x)) : '–', rows = [['tSnaps', s => n(s.sn)], ['tBest', s => ms(s.best)], ['tAvg', s => ms(s.avg)], ['tOther', s => n(s.so)], ['tMiss', s => n(s.mi)], ['tCalls', s => n(s.ca) ? L('of', n(s.cw), n(s.ca)) : '–'], ['tTurn', s => n(s.turn) ? (n(s.turn) / 1000).toFixed(1) + ' s' : '–'], ['tPts', s => n(s.pts)], ['tLow', s => n(s.lo)]];
-  return `<h3>${esc(L('awards'))}</h3><div class="aws">${aw.map((a, i) => `<div style="${anim ? `animation-delay:${.7 + i * .12}s` : 'animation:none'}">${av(V.ps[a.p].av)}<span><small>${esc(L('a_' + a.k))}</small><b>${esc(AW[a.k](a.v))}</b><small>${esc(nm(a.p))}</small></span></div>`).join('')}</div>
+  return `${analysisHTML()}<h3>${esc(L('awards'))}</h3><div class="aws">${aw.map((a, i) => `<div style="${anim ? `animation-delay:${.7 + i * .12}s` : 'animation:none'}">${av(V.ps[a.p].av)}<span><small>${esc(L('a_' + a.k))}</small><b>${esc(AW[a.k](a.v))}</b><small>${esc(nm(a.p))}</small></span></div>`).join('')}</div>
 <h3>${esc(L('mstats'))}</h3><div class="sts"><table><thead><tr><th></th>${V.ps.map((p, i) => `<th scope="col">${av(p.av)}${esc(nm(i))}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, f]) => `<tr><th scope="row">${esc(L(k))}</th>${V.ps.map((_, i) => `<td>${esc(st[i] ? f(st[i]) : '–')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const humans = () => V.ps.map((p, i) => i).filter(i => !V.ps[i].bot && !V.ps[i].gone);
 const againHTML = () => humans().length < 2 ? '' : `<div class="again"><b>${esc(L('whosin'))}</b>${humans().map(i => `<span class="${V.ps[i].ag ? 'yes' : ''}">${av(V.ps[i].av)}<small>${esc(nm(i))}</small></span>`).join('')}</div>`;
 function overBtns(host) {
-  if (V.o.daily) return `<button class="btn" id="bShare">${L('sharebtn')}</button><button class="btn alt" id="bHome">${L('home')}</button>`;
+  const pic = `<button class="btn alt" id="bPic">${L('sharepic')}</button>`;
+  if (V.o.daily) return `<button class="btn" id="bShare">${L('sharebtn')}</button>${pic}<button class="btn alt" id="bHome">${L('home')}</button>`;
   const mine = V.ps[ME]?.ag, all = humans().every(i => V.ps[i].ag);
-  return (ME < 0 ? '' : !mine ? `<button class="btn" id="bAgain">${L('again')}</button>` : host && !all ? `<button class="btn" id="bNext">${L('startnow')}</button>` : `<p>${L(all ? 'dealing' : 'waitagain')}</p>`) + (host ? `<button class="btn alt" id="bSet">${L('settings')}</button>` : '');
+  return (ME < 0 ? '' : !mine ? `<button class="btn" id="bAgain">${L('again')}</button>` : host && !all ? `<button class="btn" id="bNext">${L('startnow')}</button>` : `<p>${L(all ? 'dealing' : 'waitagain')}</p>`) + pic + (host ? `<button class="btn alt" id="bSet">${L('settings')}</button>` : '');
 }
 function toSettings() { G.ps.filter(p => p.gone && !p.bot).forEach(p => G.remove(p.id)); G.ps.forEach(p => { p.score = 0; p.hand = []; p.again = false; }); G.round = 0; G.res = null; G.phase = 'lobby'; G.stamp++; changed(); announce(); }
 
@@ -509,7 +543,7 @@ function results() {
   $('res').innerHTML = `<div class="hd">${av(star?.av)}<h2>${esc(title)}</h2></div><ol>${ord.map((i, k) => { const p = V.ps[i]; return `<li style="animation-delay:${first ? .15 + k * .09 : 0}s" class="${(r.over ? r.win.includes(i) : r.tot[i] === r.low && (i !== cl || won)) ? 'w' : ''}">${av(p.av)}<div><b>${esc(nm(i))}</b><span>${p.h.filter(okc).map(c => RN[rank(c) - 1]).join(' ') || L('nocards')} = ${+r.tot[i]}</span></div><em>${r.add[i] >= 0 ? '+' : ''}${+r.add[i]}<small>${i === cl ? L(won ? 'rCalled' : 'rExtra') : L('rRound')}</small></em><strong><span data-n="${i}">${+p.score}</span><small>${L('total')}</small></strong></li>`; }).join('')}</ol>${unlockHTML()}${r.over && !tut && ME >= 0 ? againHTML() : ''}<div class="acts">${tut ? '<button class="btn" id="bNext"></button>' : r.over ? overBtns(host) : host ? `<button class="btn" id="bNext">${L('nextround')}</button>` : ''}<button class="btn alt" id="bHide">${L('seetable')}</button>${r.over ? (tut || ME < 0 ? '' : `<p>${esc(L('winsN', wins(stats())))}</p>`) : '<p id="cd"></p>'}</div>${r.over && !tut ? awardsHTML(first) : ''}`; tickDown();
   if (first) $('res').querySelectorAll('[data-n]').forEach(e => { const i = +e.dataset.n; e.style.fontSize = 'inherit'; count(e, V.ps[i].score - r.add[i], V.ps[i].score); });
   $('res').hidden = false; $('res').scrollTop = first ? 0 : keep; $('bHide').onclick = () => { $('res').hidden = true; resTimer = setTimeout(results, 5000); };
-  if ($('bNext')) $('bNext').onclick = nextRound; if ($('bAgain')) $('bAgain').onclick = () => { busy = 0; send({ t: 'again' }); }; if ($('bSet')) $('bSet').onclick = toSettings; if ($('bShare')) $('bShare').onclick = shareDaily; if ($('bHome')) $('bHome').onclick = () => quit();
+  if ($('bNext')) $('bNext').onclick = nextRound; if ($('bAgain')) $('bAgain').onclick = () => { busy = 0; send({ t: 'again' }); }; if ($('bSet')) $('bSet').onclick = toSettings; if ($('bPic')) $('bPic').onclick = openPicture; if ($('bShare')) $('bShare').onclick = shareDaily; if ($('bHome')) $('bHome').onclick = () => quit();
   if (first && !tut) pipPlay();
   if (tut) { $('res').querySelector('h2').textContent = L('tutwin'); $('bNext').textContent = L('solo'); $('bNext').onclick = () => { quit(); startSolo(); }; $('bHide').textContent = L('home'); $('bHide').onclick = () => quit(); }
   if (first && (r.over ? r.win.includes(ME) : cl === ME && won)) { confetti(); S.win(); }
@@ -825,6 +859,7 @@ let fi = 1; fan[1].classList.add('up'); setInterval(() => { if (mode !== 'home' 
   show('home');
   if (h?.solo && h.g) { solo = true; G = Game.revive(h.g); changed(); }
   (async () => {
+    if (!window.KOBUL_SITE) window.claude?.use?.('downloads').then(x => dl = x, () => {});
     try { room = await window.claude?.use?.('room') || null; } catch { room = null; }
     if (!room) { net = 'off'; drawTables(); return; }
     net = 'on'; room.onPeers(drawTables, () => { net = 'off'; room = null; drawTables(); }); announce();

@@ -33,7 +33,7 @@ class Game {
   add(id, name, av, bot) {
     if (this.ps.length >= seatsFor(this.o.cards) || this.ps.some(p => p.id === id)) return false;
     const avg = this.ps.length && this.round ? Math.round(this.ps.reduce((a, p) => a + p.score, 0) / this.ps.length) : 0;
-    this.ps.push({ id, name, av, bot: !!bot, score: avg, hand: [], mem: {}, ready: false, peeked: [], gone: false, k: fresh_() });
+    this.ps.push({ id, name, av, bot: !!bot, score: avg, hand: [], mem: {}, ready: false, peeked: [], gone: false, k: fresh_(), rs: [] });
     return true;
   }
   remove(id) { this.ps = this.ps.filter(p => p.id !== id); }
@@ -63,13 +63,13 @@ class Game {
 
   /* --- moving a running game to another player's page: the public view plus this hidden part is the whole game --- */
   vault() {
-    return { d: this.deck, h: this.ps.map(p => p.hand), c: this.disc, w: this.drawn, f: this.first, a: this.age, x: this.missed, k: this.ps.map(p => KEYS.map(k => p.k[k])),
+    return { d: this.deck, h: this.ps.map(p => p.hand), c: this.disc, w: this.drawn, f: this.first, a: this.age, x: this.missed, k: this.ps.map(p => KEYS.map(k => p.k[k])), r: this.ps.map(p => p.rs || []),
       m: this.ps.map((p, i) => p.bot ? Object.keys(p.mem) : 0) };
   }
   static fromVault(v, x) {
     const g = new Game(v.o); Object.assign(g, { phase: v.phase, round: v.round, n: v.n, ev: v.ev, stamp: v.stamp, turn: v.turn, caller: v.caller, pw: v.pw, look: v.look, give: v.give || null, snapOpen: v.snap, snapper: v.sn ?? null, res: v.res, mom: [], hist: [],
       deck: x.d, disc: x.c, drawn: x.w, first: x.f, age: x.a, missed: x.x || [], discN: 1, tAt: Date.now() });
-    g.ps = v.ps.map((p, i) => ({ id: p.id, name: p.name, av: p.av, bot: p.bot, score: p.score, hand: x.h[i], mem: {}, ready: p.r, peeked: p.pk || [], gone: p.gone, again: !!p.ag, k: Object.fromEntries(KEYS.map((k, j) => [k, x.k[i]?.[j] || 0])) }));
+    g.ps = v.ps.map((p, i) => ({ id: p.id, name: p.name, av: p.av, bot: p.bot, score: p.score, hand: x.h[i], mem: {}, ready: p.r, peeked: p.pk || [], gone: p.gone, again: !!p.ag, rs: x.r?.[i] || [], k: Object.fromEntries(KEYS.map((k, j) => [k, x.k[i]?.[j] || 0])) }));
     (x.m || []).forEach((l, i) => { if (Array.isArray(l)) for (const k of l) { const [q, s] = k.split(':'), c = g.ps[q]?.hand[s]; if (c != null) g.ps[i].mem[k] = c; } });
     return g;
   }
@@ -82,7 +82,7 @@ class Game {
   start() {
     if (this.ps.length < 2) return false;
     RND = this.o.daily ? seeded(this.o.daily + '#' + this.round) : Math.random;
-    if (!this.round) { this.first = this.o.daily ? 0 : rnd(this.ps.length); for (const p of this.ps) p.k = fresh_(); }
+    if (!this.round) { this.first = this.o.daily ? 0 : rnd(this.ps.length); for (const p of this.ps) { p.k = fresh_(); p.rs = []; } }
     this.round++;
     const each = this.o.cards;
     this.deck = shuffle([...Array(52 * Math.ceil((each * this.ps.length + 24) / 52)).keys()]);
@@ -125,13 +125,13 @@ class Game {
     const tie = this.on('tie'), won = this.caller >= 0 && tot.every((t, i) => i === this.caller || t > tot[this.caller] || (!tie && t === tot[this.caller]));   // by default a tie counts against the caller
     const add = tot.map((t, i) => i !== this.caller ? t : won ? Math.min(0, t) : t + CALL_PENALTY);
     this.ps.forEach((p, i) => p.score += add[i]);
-    this.ps.forEach((p, i) => { const k = p.k; k.lo = k.r ? Math.min(k.lo, tot[i]) : tot[i]; k.pt += add[i]; k.r++; });
+    this.ps.forEach((p, i) => { const k = p.k; k.lo = k.r ? Math.min(k.lo, tot[i]) : tot[i]; k.pt += add[i]; k.r++; p.rs = [...(p.rs || []), add[i]].slice(-60); });
     if (this.caller >= 0) { const k = this.ps[this.caller].k, t = tot[this.caller]; k.ca++; if (won) { k.cb = k.cw ? Math.min(k.cb, t) : t; k.cw++; } else k.cx = Math.max(k.cx, t - low, 1); }
     const over = this.o.rounds ? this.round >= this.o.rounds : !this.o.target || this.ps.some(p => p.score >= this.o.target);
     const best = Math.min(...this.ps.map(p => p.score));
     let win = this.ps.map((p, i) => i).filter(i => this.ps[i].score === best);
     if (win.length > 1 && tie) win = win.filter(i => i !== this.caller);        // same rule if the match itself is tied
-    this.res = { tot, add, low, won, over, win, mom: this.recap(tot, over), ...(over ? { st: this.ps.map(p => this.sheet(p.k)), aw: this.awards() } : {}) };
+    this.res = { tot, add, low, won, over, win, mom: this.recap(tot, over), ...(over ? { st: this.ps.map(p => this.sheet(p.k)), aw: this.awards(), rs: this.ps.map(p => p.rs) } : {}) };
     this.snapOpen = false; this.log('reveal'); this.to('reveal');
   }
 
