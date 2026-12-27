@@ -9,26 +9,54 @@ const BEAT = 4000, GONE = 14000, GONE_HIDDEN = 100000, LIMIT = 9000;
 const rooms = new Map(); let seq = Date.now(), links = [];
 const up = () => links.some(c => c.connected);
 const say = (topic, o) => { const s = JSON.stringify(o); for (const c of links) if (c.connected) c.publish(topic, s, { qos: 0 }); };
+/* Straight lines between the players at one table (WebRTC). Much quicker than the message servers, which are used to
+   introduce the players and stay in use as a backup: whichever copy of a message comes first counts. */
+const ICE = window.KOBUL_ICE || [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+function makeDirect(signal, got, opened, here) {
+  const cs = new Map(), tries = {}; let over = false;
+  const ready = pc => new Promise(ok => { if (pc.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 1500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+  const drop = p => { const c = cs.get(p); if (c) { cs.delete(p); try { c.pc.close(); } catch {} } };
+  const lost = (p, c) => { if (cs.get(p) !== c) return; drop(p); if (!over && ME < p && (tries[p] = (tries[p] || 0) + 1) < 4) setTimeout(() => here(p) && !over && meet(p), 3000 * tries[p]); };
+  function make(p, id) {
+    drop(p); const pc = new RTCPeerConnection({ iceServers: ICE }), c = { pc, id, ch: null }; cs.set(p, c);
+    pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') lost(p, c); }); setTimeout(() => { if (c.ch?.readyState !== 'open') lost(p, c); }, 15000); return c;
+  }
+  const wire = (p, c, ch) => { c.ch = ch; ch.onopen = () => { tries[p] = 0; opened(); }; ch.onmessage = e => typeof e.data === 'string' && got(p, e.data); ch.onclose = () => lost(p, c); };
+  async function meet(p) {
+    if (over || cs.has(p) || ME > p) return; const c = make(p, Math.random().toString(36).slice(2, 8));      // the lower id calls, the other answers
+    try { wire(p, c, c.pc.createDataChannel('kobul')); await c.pc.setLocalDescription(await c.pc.createOffer()); await ready(c.pc); if (cs.get(p) === c) signal(p, { i: c.id, o: c.pc.localDescription.sdp }); } catch { lost(p, c); }
+  }
+  async function sig(p, s) {
+    if (over || !s || typeof s.i !== 'string') return;
+    try {
+      if (typeof s.o === 'string') { const c = make(p, s.i); c.pc.ondatachannel = e => wire(p, c, e.channel); await c.pc.setRemoteDescription({ type: 'offer', sdp: s.o }); await c.pc.setLocalDescription(await c.pc.createAnswer()); await ready(c.pc); if (cs.get(p) === c) signal(p, { i: c.id, a: c.pc.localDescription.sdp }); }
+      else if (typeof s.a === 'string') { const c = cs.get(p); if (c && c.id === s.i && c.pc.signalingState === 'have-local-offer') await c.pc.setRemoteDescription({ type: 'answer', sdp: s.a }); }
+    } catch (e) { console.warn('direct', e?.name); }
+  }
+  return { meet, sig, drop, count: () => [...cs.values()].filter(c => c.ch?.readyState === 'open').length, end() { over = true; [...cs.keys()].forEach(drop); },
+    send(t) { for (const c of cs.values()) if (c.ch?.readyState === 'open' && c.ch.bufferedAmount < 262144) try { c.ch.send(t); } catch {} } };
+}
 function makeRoom(name) {
   const base = ROOT + name + '/', others = new Map(), fns = new Set(); let mine = {}, list = [], sendT = 0, tellT = 0, last = 0;
+  const direct = name === 'lobby' || !window.RTCPeerConnection ? null : makeDirect((to, sig) => say(base + ME, { q: ++seq, to, sig }), (peer, text) => r._in(peer, text), () => push(), p => others.has(p)), heard = new Set();
   const self = () => ({ peer: ME, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: mine, updatedAt: 0 });
   const tell = () => { list = [self(), ...[...others.values()].map(o => o.p)]; if (!tellT) tellT = setTimeout(() => { tellT = 0; fns.forEach(f => { try { f({ peers: list, joined: [], left: [], updated: [] }); } catch (e) { console.error(e); } }); }, 0); };
-  const push = () => { clearTimeout(sendT); sendT = 0; last = Date.now(); say(base + ME, { q: ++seq, h: document.hidden ? 1 : 0, d: mine }); };
+  const push = () => { clearTimeout(sendT); sendT = 0; last = Date.now(); const m = { q: ++seq, h: document.hidden ? 1 : 0, d: mine }; direct?.send(JSON.stringify(m)); say(base + ME, m); };
   const soon = ms => { if (!sendT) sendT = setTimeout(push, ms); };
   const r = {
-    name, presence(p) { mine = { ...mine }; for (const k in p) p[k] === null ? delete mine[k] : mine[k] = JSON.parse(JSON.stringify(p[k])); tell(); soon(40); return Promise.resolve(); },
+    name, presence(p) { mine = { ...mine }; for (const k in p) p[k] === null ? delete mine[k] : mine[k] = JSON.parse(JSON.stringify(p[k])); tell(); soon(name === 'lobby' ? 60 : 5); return Promise.resolve(); },
     peers: () => list, onPeers(f) { fns.add(f); tell(); return () => fns.delete(f); }, connected: up,
-    leave() { say(base + ME, { q: ++seq, bye: 1 }); clearTimeout(sendT); clearInterval(r._t); fns.clear(); links.forEach(c => c.unsubscribe(base + '+')); rooms.delete(name); return Promise.resolve(); },
-    _base: base, _push: push, _bye: () => say(base + ME, { q: ++seq, bye: 1 }),
+    leave() { direct?.end(); say(base + ME, { q: ++seq, bye: 1 }); clearTimeout(sendT); clearInterval(r._t); fns.clear(); links.forEach(c => c.unsubscribe(base + '+')); rooms.delete(name); return Promise.resolve(); },
+    direct: () => direct?.count() || 0, _base: base, _push: push, _bye: () => say(base + ME, { q: ++seq, bye: 1 }),
     _in(peer, text) {
       if (peer === ME || text.length > LIMIT || (!others.has(peer) && others.size > 250)) return; let m; try { m = JSON.parse(text); } catch { return; }
-      if (!m || typeof m.q !== 'number') return; const o = others.get(peer); if (o && m.q <= o.q) return;      // the second server's copy, or late
-      if (m.bye) { if (o) { others.delete(peer); tell(); } return; } if (!m.d || typeof m.d !== 'object') return;
+      if (!m || typeof m.q !== 'number') return; if (m.sig) { const k = peer + m.q; if (m.to === ME && !heard.has(k)) { heard.add(k); direct?.sig(peer, m.sig); } return; } const o = others.get(peer); if (o && m.q <= o.q) return;      // the second server's copy, or late
+      if (m.bye) { if (o) { others.delete(peer); direct?.drop(peer); tell(); } return; } if (!m.d || typeof m.d !== 'object') return;
       const same = o && o.t === JSON.stringify(m.d); others.set(peer, { q: m.q, at: Date.now(), h: !!m.h, t: same ? o.t : JSON.stringify(m.d), p: same ? o.p : { peer, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: m.d, updatedAt: Date.now() } });
-      if (!o) soon(30 + Math.random() * 120); if (!same) tell();
+      if (!o) { soon(30 + Math.random() * 120); if (others.size < 8) direct?.meet(peer); } if (!same) tell();
     }
   };
-  r._t = setInterval(() => { const n = Date.now(); if (n - last > BEAT) push(); let ch = false; if (up()) for (const [k, o] of others) if (n - o.at > (o.h ? GONE_HIDDEN : GONE)) { others.delete(k); ch = true; } if (ch) tell(); }, 1000);
+  r._t = setInterval(() => { const n = Date.now(); if (n - last > BEAT) push(); let ch = false; if (up()) for (const [k, o] of others) if (n - o.at > (o.h ? GONE_HIDDEN : GONE)) { others.delete(k); direct?.drop(k); ch = true; } if (ch) tell(); }, 1000);
   rooms.set(name, r); links.forEach(c => c.connected && c.subscribe(base + '+')); push(); tell(); return r;
 }
 let lobby = null; const opened = new Promise(ok => {

@@ -79,7 +79,7 @@ function show(m) {
   mode = m; for (const k of ['home', 'wait', 'game']) $(k).hidden = k !== m;
   document.body.classList.toggle('play', m === 'game'); $('bLeave').hidden = m === 'home';
   if (m !== 'game') { pipStop(); $('res').hidden = true; clearTimeout(resTimer); }
-  if (m === 'home') { V = SEC = null; lastEv = null; line = []; freeAt = 0; dragOff(); }
+  if (m === 'home') { V = SEC = null; lastEv = null; line = []; freeAt = 0; dragOff(); guess = held_ = truth = null; clearTimeout(guessT); trip = 0; }
   unread = 0; queueMicrotask(() => { if (m === 'home' || m === 'wait') $('chat').hidden = true; drawChat(); });
   if (m !== 'game' && !RM.matches) $(m).animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1,.4,1)' });
   $('where').innerHTML = m === 'home' ? '' : 'Kobul' + `<small>${esc(solo ? L(tut ? 'tutbtn' : 'practice') : L('table', code))}</small>`;
@@ -104,8 +104,42 @@ const top_ = () => V.disc[V.disc.length - 1];
 function send(a) {
   if (a.t !== 'snap' && a.t !== 'call') { if (busy && Date.now() < busy) return; busy = Date.now() + 1500; }
   if (tut && !tutOk(a)) { busy = 0; return dragBack(); }
-  if (G) { if (G.act(CID, a)) { if (tut) tutNext(); changed(); } else { busy = 0; dragBack(); } } else act(a);
+  if (G) { if (G.act(CID, a)) { if (tut) tutNext(); changed(); } else { busy = 0; dragBack(); } return; }
+  if ((a.t === 'toss' || a.t === 'swap') && !okc(SEC?.held)) { busy = 0; return dragBack(); }      // the drawn card is still on its way
+  const p = line.length ? null : predict(a); act(a);
+  if (p) { guess = { n: actN, t0: Date.now(), base: guess ? guess.base : V.n, skip: [...(guess?.skip || []), ...p.did] }; clearTimeout(guessT); guessT = setTimeout(unguess, 5000); show_(p.v, p.sec); } else sentAt = Date.now();
 }
+/* Players who are not the host see their own move at once: this page works out what the move will look like, plays it,
+   and lets the host's answer complete or correct it. Snaps wait for the host, because only it knows the card. */
+let guess = null, guessT = 0, held_ = null, truth = null, sentAt = 0, trip = 0;
+function predict(a) {
+  const v = structuredClone(V), p = v.ps[ME], did = []; if (!p) return null; let sec = null;
+  const ev = (t, o) => { v.ev = [...v.ev, { n: ++v.n, t, p: ME, ...o }].slice(-7); did.push(t); }, to = ph => { v.phase = ph; v.stamp++; v.cc = ph !== 'called' && v.caller < 0; };
+  const next = () => { v.pw = v.look = null; v.turn = (v.turn + 1) % v.ps.length; to('draw'); }, pile = (c, open) => { v.disc = [...v.disc, c].slice(-4); v.snap = open && !!v.o.snap; v.sn = null; };
+  switch (a.t) {
+    case 'peek': p.pk = [...p.pk, a.s]; sec = SEC; break;
+    case 'ready': p.r = true; p.pk = []; break;
+    case 'draw': if (!v.deck) return null; v.deck--; ev('draw'); to('drawn'); sec = { c: {}, held: null }; break;
+    case 'toss': { const c = SEC.held, pw = powerOf(c), own = p.h.some(x => x), other = v.ps.some((x, j) => j !== ME && x.h.some(y => y)); pile(c, true); ev('toss', { c }); if (pw && (pw === 'own' ? own : pw === 'spy' ? other : own && other)) { v.pw = pw; to('power'); } else next(); break; }
+    case 'swap': pile(-1, false); ev('swap', { s: a.s, c: -1 }); next(); break;            // -1: a card whose face is not known yet
+    case 'look': v.look = [a.q, a.s]; ev('look', { q: a.q, s: a.s }); to('look'); sec = { c: {}, held: null }; break;
+    case 'done': case 'skip': next(); break;
+    case 'bswap': ev('bswap', { s: a.s, q: a.q, r: a.r }); next(); break;
+    case 'give': { const g = v.give; if (!g) return null; p.h[a.s] = 0; v.ps[g.q].h[g.s] = 1; v.give = null; ev('give', { s: a.s, q: g.q, r: g.s }); sec = SEC; break; }
+    case 'call': if (okc(SEC?.held)) pile(SEC.held, false); v.snap = false; v.pw = v.look = null; v.caller = ME; ev('call'); to('called'); break;
+    case 'again': p.ag = true; break;
+    default: return null;
+  }
+  return { v, sec, did };
+}
+function unguess() { clearTimeout(guessT); const g = guess, t = held_ || truth; guess = held_ = null; if (g && t && V) show_(t[0], t[1], g); }      // no answer: back to what the host last said
+/* A view from the host. While a move of ours is unanswered, older views wait, so the screen doesn't jump back. */
+function fromHost(w, sec) {
+  const ak = w.ak?.[CID]; if (guess && (typeof ak === 'number' || w.ak) && (ak || 0) < guess.n && !['called', 'reveal', 'lobby'].includes(w.phase)) { held_ = [w, sec]; return; }
+  if (guess) setTrip(Date.now() - guess.t0); else if (sentAt) setTrip(Date.now() - sentAt); sentAt = 0;
+  const g = guess; guess = held_ = null; clearTimeout(guessT); truth = [w, sec]; show_(w, sec, g);
+}
+function setTrip(ms) { if (ms > 8000) return; trip = trip ? Math.round(trip * .6 + ms * .4) : ms; const e = $('where').querySelector('small'); if (e && rm && !G) e.textContent = L('table', code) + ' · ' + trip + ' ms'; }
 /* What tapping a slot would do now, or nothing. Drives both the glow and the click. */
 function slotAct(q, s) {
   const p = V.ps[q]; if (!p?.h[s] && p?.h[s] !== 0 || (V.phase !== 'reveal' && !p.h[s]) || ME < 0) return;
@@ -149,8 +183,8 @@ function refresh() {
   });
   const dk = $('deck'); if (dk.querySelectorAll('.card').length !== Math.min(3, V.deck)) { dk.replaceChildren(...Array.from({ length: Math.min(3, V.deck) }, () => mk(null)), document.createElement('small')); }
   if (!dk.lastChild) dk.append(document.createElement('small')); dk.lastChild.textContent = L('left', V.deck); dk.setAttribute('aria-label', L('aDeck')); dk.classList.toggle('can', my && ph === 'draw' && !ui.snap && !V.give && (!tut || STEPS[V.tut]?.t === 'draw'));
-  const ds = $('disc'), key = lang + V.disc.join(); if (ds.dataset.v !== key) { ds.dataset.v = key; const l = document.createElement('small'); l.textContent = L('discards'); const cs = V.disc.map(c => mk(c, true)); cs.forEach((e, i) => e.style.transform = `rotate(${rotOf(V.disc[i])}deg)`); ds.replaceChildren(...cs, l); }
-  ds.setAttribute('aria-label', L('aDisc', RN[rank(top_()) - 1])); ds.classList.toggle('can', my && !ui.snap && !V.give && ph === 'drawn' && (!tut || STEPS[V.tut]?.t === 'toss'));
+  const ds = $('disc'), key = lang + V.disc.join(); if (ds.dataset.v !== key) { ds.dataset.v = key; const l = document.createElement('small'); l.textContent = L('discards'); const blind = ds._blind, cs = V.disc.map(c => mk(c, okc(c))), z = cs[cs.length - 1]; ds._blind = !okc(top_()); cs.forEach((e, i) => e.style.transform = `rotate(${rotOf(V.disc[i])}deg)`); if (blind && !ds._blind) z.classList.remove('up'); ds.replaceChildren(...cs, l); if (blind && !ds._blind) { void z.offsetWidth; z.classList.add('up'); } }
+  ds.setAttribute('aria-label', L('aDisc', okc(top_()) ? RN[rank(top_()) - 1] : '…')); ds.classList.toggle('can', my && !ui.snap && !V.give && ph === 'drawn' && (!tut || STEPS[V.tut]?.t === 'toss'));
   const hd = $('held'), mine = my && ph === 'drawn'; hd.classList.toggle('full', mine); const pwr = ph === 'power' && ['own', 'spy', 'see', 'swap'].includes(V.pw) ? V.pw : ''; if (hd.dataset.p !== pwr) { hd.dataset.p = pwr; hd.innerHTML = pwr ? `<span class="pwr"><svg viewBox="0 0 24 24"><use href="#${pwr}"/></svg></span>` : ''; }
   if (!mine) { if (!pwr) hd.replaceChildren(); } else if (!hd.firstChild) hd.append(mk(SEC?.held, okc(SEC?.held))); else setC(hd.firstChild, SEC?.held, okc(SEC?.held));
   ds.lastChild.textContent = L(canSnap() ? (V.sn === ME ? 'snap2' : 'snapHere') : 'discards'); ds.classList.toggle('open', canSnap() && (!tut || STEPS[V.tut]?.t === 'snap'));
@@ -193,7 +227,7 @@ function story(e) {
    Every flight is sampled from one smooth curve (position, height, bank, flip and shadow together), so there is
    no kink halfway, and it lands at exactly the size and angle of the card it turns into. Views wait in a queue
    until the current move has finished, so moves never pile on top of each other. */
-const rotOf = c => (c * 37 % 13) - 6;
+const rotOf = c => c < 0 ? 0 : (c * 37 % 13) - 6;
 const geo = e => { const r = e?.getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: e.offsetWidth } : null; };
 const still = () => RM.matches || document.hidden;
 function heldGeo(q) { const e = heldEl(q); if (!e) return null; if (q === ME) return geo(e); const r = e.parentNode.getBoundingClientRect(); return { x: r.right - 13, y: r.top + 50, w: 34 }; }
@@ -265,7 +299,7 @@ function play(e, R, oldSec, oldV) {
       const end = t0 + cells * n * gap + 300; fly(dk, geo(ds), { c: top_(), dest: cs[cs.length - 1], flip: [0, 1], r1: rotOf(top_()), delay: end, dur: 520 }); S.flip(end / 1000 + .1); return end + 540;
     }
     case 'draw': S.flip(); fly(R.deck, heldGeo(e.p), mine ? { c: SEC?.held, flip: [0, okc(SEC?.held) ? 1 : 0], dest: $('held'), dur: 520, lift: 36 } : { dest: heldEl(e.p), dur: 520 }); return 480;
-    case 'swap': S.flip(); S.flip(.22); toDisc(R[at], { flip: [0, 1], dur: 600, lift: 60 }); fly(R['h' + e.p], G_(at), { c: mine ? oldSec?.held : null, flip: [mine && okc(oldSec?.held) ? 1 : 0, 0], dest: S_(at), delay: 170, dur: 560 }); return 740;
+    case 'swap': S.flip(); S.flip(.22); toDisc(R[at], { flip: [0, okc(e.c) ? 1 : 0], dur: 600, lift: 60 }); fly(R['h' + e.p], G_(at), { c: mine ? oldSec?.held : null, flip: [mine && okc(oldSec?.held) ? 1 : 0, 0], dest: S_(at), delay: 170, dur: 560 }); return 740;
     case 'toss': S.flip(); toDisc(R['h' + e.p], { flip: [mine ? 1 : 0, 1], dur: 500 }); return 520;
     case 'look': S.flip(); return 380;
     case 'bswap': { const b = e.q + ':' + e.r; S.flip(); S.flip(.25); fly(R[at], G_(b), { dest: S_(b), dur: 900, bend: 60, lift: 30 }); const sc = mine ? oldSec?.c?.[b] : null; fly(R[b], G_(at), { c: sc, flip: [okc(sc) ? 1 : 0, 0], dest: S_(at), dur: 900, bend: 60, lift: 30 }); setTimeout(() => { ring(G_(at)); ring(G_(b)); }, 900); return 1000; }
@@ -333,18 +367,19 @@ function dragView(v, fresh) {
 
 /* views wait here until the table has finished moving */
 let line = [], freeAt = 0, lineT = 0;
-function show_(v, sec) { line.push([v, sec]); step(); }
+function show_(v, sec, g) { line.push([v, sec, g]); step(); }
 function step() {
   clearTimeout(lineT); if (!line.length) return; const w = freeAt - performance.now();
   if (w > 4 && !document.hidden && line[0][0].phase !== 'lobby') { lineT = setTimeout(step, w); return; }
-  const [v, sec] = line.shift(), ms = apply(v, sec) || 0; freeAt = performance.now() + (line.length > 3 ? ms * .4 : ms); step();
+  const [v, sec, g] = line.shift(), ms = apply(v, sec, g) || 0; freeAt = performance.now() + (line.length > 3 ? ms * .4 : ms); step();
 }
 
 /* ---------- taking in a new view ---------- */
-function apply(v, sec) {
+function apply(v, sec, g) {      // g: moves of ours that were already played, so they are not played twice
+  if (g) lastEv = g.base;
   const prev = V, old = SEC, wasGame = mode === 'game'; ME = v.ps.findIndex(p => p.id === CID);
   if (v.phase === 'lobby') { V = v; SEC = null; lastEv = v.n; busy = 0; if (mode !== 'wait') show('wait'); return drawWait(); }
-  const inGame = wasGame && prev && prev.phase !== 'lobby', R = inGame ? snapRects() : null, fresh = lastEv == null ? [] : v.ev.filter(e => e.n > lastEv);
+  const inGame = wasGame && prev && prev.phase !== 'lobby', R = inGame ? snapRects() : null, skip = g ? [...g.skip] : [], fresh = lastEv == null ? [] : v.ev.filter(e => { if (e.n <= lastEv) return false; const i = e.p === ME ? skip.indexOf(e.t) : -1; if (i >= 0) skip.splice(i, 1); return i < 0; });
   dragView(v, fresh); if (prev?.disc && prev.disc[prev.disc.length - 1] !== v.disc[v.disc.length - 1]) topAt = Date.now();
   V = v; SEC = sec; lastEv = v.n; if (!wasGame) { show('game'); part(); }
   busy = 0;
@@ -556,7 +591,7 @@ function publish() { pubV++; if (!pubBusy) pump(); }
 async function pump() {
   pubBusy = true;
   try { while (rm && G) {
-    const at = pubV, v = G.view(), s = {}; await keyReady;
+    const at = pubV, v = G.view(), s = {}; v.ak = Object.fromEntries(G.ps.filter(p => lastN[p.id]).map(p => [p.id, lastN[p.id]])); await keyReady;
     for (let i = 0; i < G.ps.length; i++) { const p = G.ps[i], x = p.bot || p.id === CID ? null : G.secret(i); if (!x || !pubs[p.id]) continue; const k = pubs[p.id] + JSON.stringify(x); if (enc[p.id]?.k !== k) enc[p.id] = { k, v: await seal(pubs[p.id], x) }; s[p.id] = enc[p.id].v; }
     if (!rm || !G) break; await rm.presence({ id: CID, pub: PUB, st: v, s }); if (at === pubV) break;
   } } catch (e) { console.warn('publish', e?.code || e); } finally { pubBusy = false; }
@@ -569,7 +604,7 @@ function hostPeers(seat) {      // read what the players' pages say
     if (typeof x.pub === 'string' && pubs[id] !== x.pub) { pubs[id] = x.pub; ch = true; }
     let i = G.idx(id);
     if (i < 0 && (G.phase === 'lobby' || seat) && !x.st) { if (G.add(id, clean(x.name), Math.min(7, Math.max(0, x.av | 0)))) { ch = true; i = G.idx(id); } }
-    if (i >= 0) { if (G.ps[i].gone) { G.ps[i].gone = false; ch = true; } for (const a of Array.isArray(x.acts) ? x.acts : []) if (a && a.n > (lastN[id] || 0)) { lastN[id] = a.n; ch = G.act(id, a) || ch; } }
+    if (i >= 0) { if (G.ps[i].gone) { G.ps[i].gone = false; ch = true; } for (const a of Array.isArray(x.acts) ? x.acts : []) if (a && a.n > (lastN[id] || 0)) { lastN[id] = a.n; G.act(id, a); ch = true; } }
   }
   for (const p of G.ps.slice()) if (!p.bot && p.id !== CID && !here[p.id]) { away[p.id] ||= Date.now(); if (Date.now() - away[p.id] > (G.phase === 'lobby' ? 4000 : 9000)) { if (G.phase === 'lobby') { G.remove(p.id); ch = true; } else if (!p.gone) { p.gone = true; ch = true; } } }
   return ch;
@@ -582,7 +617,7 @@ function onRoom() {
   const h = live().find(p => p.presence.st); if (!h) return; hostSeen = Date.now(); const x = h.presence, k = JSON.stringify([x.st, x.s?.[CID]]);
   if (x.st.closed) return quit(L('closed'));
   if (k === lastState) return; lastState = k; const my = rm;
-  viewQ = viewQ.then(async () => { let sec = null; try { if (x.s?.[CID]) sec = await unseal(x.pub, x.s[CID]); } catch {} if (rm !== my || G) return; try { if (Array.isArray(x.st.ps) && x.st.ps.length < 9) { const w = structuredClone(x.st); w.ps.forEach(p => { p.name = clean(p.name); p.av = p.av | 0; }); show_(w, sec); } } catch (e) { console.warn('view', e); } });
+  viewQ = viewQ.then(async () => { let sec = null; try { if (x.s?.[CID]) sec = await unseal(x.pub, x.s[CID]); } catch {} if (rm !== my || G) return; try { if (Array.isArray(x.st.ps) && x.st.ps.length < 9) { const w = structuredClone(x.st); w.ps.forEach(p => { p.name = clean(p.name); p.av = p.av | 0; }); fromHost(w, sec); } } catch (e) { console.warn('view', e); } });
 }
 setInterval(() => {
   if (!rm) return; if (G) { if (hostPeers()) { changed(); announce(); } return; }
