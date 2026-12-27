@@ -414,7 +414,7 @@ function analysis(who) {
   const sp = st.map((s, i) => ({ i, a: num(s?.avg) })).filter(x => x.a > 0).sort((a, b) => a.a - b.a); if (sp.length > 1) out.push(L('anSpeed', who(sp[0].i), fms(sp[0].a), who(sp[sp.length - 1].i), fms(sp[sp.length - 1].a))); else if (sp.length) out.push(L('anSpeed1', who(sp[0].i), fms(sp[0].a)));
   return out.slice(0, 5);
 }
-const analysisHTML = () => { const a = analysis(nm); return a.length ? `<h3>${esc(L('analysis'))}</h3><ul class="ana">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; };
+const analysisHTML = () => { const a = analysis(nm).map(x => x.replace(/(?<=[a-z0-9,:] )(You|Kamu)\b/g, y => y.toLowerCase())); return a.length ? `<h3>${esc(L('analysis'))}</h3><ul class="ana">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; };
 
 /* the picture of the match; it is made first and shared with a second tap, because phones only allow sharing right after a tap */
 let picFile = null, picUrl = '', dl = null;
