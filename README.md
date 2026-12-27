@@ -22,11 +22,15 @@ Free, in the browser, on phone or computer. No account and nothing to install.
 - **Chat** at your table and in the lobby.
 - **Bots** on easy, normal or hard, to practise against or to fill empty seats. If a player drops out, a bot plays for them until they return.
 - **House rules** the host can switch on or off for each table.
+- **Daily challenge.** Everyone gets the same cards each day, three rounds against bots, with a result to share.
+- **Awards and match statistics,** such as your fastest snap in milliseconds.
+- **The game goes on if the host leaves.** Another player takes over with the same cards and scores.
+- **Private tables** that only people with the link or code can find.
 - **An automatic recap** that acts out the best moments of each round and match in a small window at the side.
 - **One-tap rematch** that keeps the whole group together.
 - **Six hand sizes,** from 4 cards (2×2) to 16 cards (4×4).
-- **Five themes.** Each player picks their own, even at the same table.
-- **Your wins are saved** on your device, without an account, and unlock eight card backs.
+- **Ten themes,** five of them unlocked by playing, with moving backgrounds. Each player picks their own, even at the same table.
+- **Your wins are saved** on your device, without an account, and unlock 16 card backs.
 - **English and Indonesian,** switchable at any time.
 
 ## How to play
@@ -68,9 +72,17 @@ Everyone gets a block of face-down cards. You peek at a few of them once, then r
 
 <p align="center"><img src="docs/phones.png" alt="Kobul on a phone: a turn in progress, a 3×3 hand in Indonesian, and table chat" width="760"></p>
 
+### Awards, daily challenge and card backs
+
+<p align="center"><img src="docs/extras.png" alt="Match awards and statistics, a daily challenge result, and the card backs you can unlock" width="760"></p>
+
 ### Themes
 
 <p align="center"><img src="docs/themes.png" alt="The same turn in the Dawn, Studio, Velvet, Block and Mist themes" width="900"></p>
+
+**Special themes you unlock by playing:** Sakura, Arcade, Batik, Cosmos and Royal.
+
+<p align="center"><img src="docs/special.png" alt="The Sakura, Arcade, Batik, Cosmos and Royal themes" width="900"></p>
 
 ## Run it yourself
 
@@ -86,13 +98,13 @@ Then open `http://localhost:8000`.
 
 | File | What it does |
 | :--- | :--- |
-| `engine.js` | Rules, scoring, recap and bots |
+| `engine.js` | Rules, scoring, statistics, recap and bots |
 | `app.js` | Drawing, animation, sound and tables |
 | `net.js` | Online connection |
 | `lang.js` | All text in both languages |
 | `themes.css` | The themes |
 
-**How online play works:** the host's browser runs the game, and players exchange messages through two public MQTT servers. Cards that only one player may see are encrypted for that player, but table and lobby chat are not, so don't share private details there. To use your own MQTT server, change `SERVERS` in `net.js`.
+**How online play works:** the host's browser runs the game. Players connect directly to each other with WebRTC where their network allows it, and otherwise through two public MQTT servers. If the host leaves, the next player takes over from an encrypted copy of the game. Cards that only one player may see are encrypted for that player, but table and lobby chat are not, so don't share private details there. To use your own MQTT server, change `SERVERS` in `net.js`.
 
 ## Bahasa Indonesia
 

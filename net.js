@@ -5,7 +5,7 @@
 {
 const SERVERS = window.KOBUL_SERVERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const ROOT = 'kobul-cards-k7w3q9/v1/', ME = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
-const BEAT = 4000, GONE = 14000, GONE_HIDDEN = 100000, LIMIT = 9000;
+const BEAT = 3000, GONE = 14000, GONE_HIDDEN = 100000, LIMIT = 14000;
 const rooms = new Map(); let seq = Date.now(), links = [];
 const up = () => links.some(c => c.connected);
 const say = (topic, o) => { const s = JSON.stringify(o); for (const c of links) if (c.connected) c.publish(topic, s, { qos: 0 }); };
@@ -37,7 +37,7 @@ function makeDirect(signal, got, opened, here) {
     send(t) { for (const c of cs.values()) if (c.ch?.readyState === 'open' && c.ch.bufferedAmount < 262144) try { c.ch.send(t); } catch {} } };
 }
 function makeRoom(name) {
-  const base = ROOT + name + '/', others = new Map(), fns = new Set(); let mine = {}, list = [], sendT = 0, tellT = 0, last = 0;
+  const base = ROOT + name + '/', others = new Map(), fns = new Set(); let mine = {}, list = [], sendT = 0, tellT = 0, last = 0, echo = 0;
   const direct = name === 'lobby' || !window.RTCPeerConnection ? null : makeDirect((to, sig) => say(base + ME, { q: ++seq, to, sig }), (peer, text) => r._in(peer, text), () => push(), p => others.has(p)), heard = new Set();
   const self = () => ({ peer: ME, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: mine, updatedAt: 0 });
   const tell = () => { list = [self(), ...[...others.values()].map(o => o.p)]; if (!tellT) tellT = setTimeout(() => { tellT = 0; fns.forEach(f => { try { f({ peers: list, joined: [], left: [], updated: [] }); } catch (e) { console.error(e); } }); }, 0); };
@@ -47,9 +47,10 @@ function makeRoom(name) {
     name, presence(p) { mine = { ...mine }; for (const k in p) p[k] === null ? delete mine[k] : mine[k] = JSON.parse(JSON.stringify(p[k])); tell(); soon(name === 'lobby' ? 60 : 5); return Promise.resolve(); },
     peers: () => list, onPeers(f) { fns.add(f); tell(); return () => fns.delete(f); }, connected: up,
     leave() { direct?.end(); say(base + ME, { q: ++seq, bye: 1 }); clearTimeout(sendT); clearInterval(r._t); fns.clear(); links.forEach(c => c.unsubscribe(base + '+')); rooms.delete(name); return Promise.resolve(); },
+    heard: p => others.has(p) ? Date.now() - others.get(p).at : 1e9, linked: () => Date.now() - echo < 7000,      // our own words coming back prove that we are still online
     direct: () => direct?.count() || 0, _base: base, _push: push, _bye: () => say(base + ME, { q: ++seq, bye: 1 }),
     _in(peer, text) {
-      if (peer === ME || text.length > LIMIT || (!others.has(peer) && others.size > 250)) return; let m; try { m = JSON.parse(text); } catch { return; }
+      if (peer === ME) { echo = Date.now(); return; } if (text.length > LIMIT || (!others.has(peer) && others.size > 250)) return; let m; try { m = JSON.parse(text); } catch { return; }
       if (!m || typeof m.q !== 'number') return; if (m.sig) { const k = peer + m.q; if (m.to === ME && !heard.has(k)) { heard.add(k); direct?.sig(peer, m.sig); } return; } const o = others.get(peer); if (o && m.q <= o.q) return;      // the second server's copy, or late
       if (m.bye) { if (o) { others.delete(peer); direct?.drop(peer); tell(); } return; } if (!m.d || typeof m.d !== 'object') return;
       const same = o && o.t === JSON.stringify(m.d); others.set(peer, { q: m.q, at: Date.now(), h: !!m.h, t: same ? o.t : JSON.stringify(m.d), p: same ? o.p : { peer, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: m.d, updatedAt: Date.now() } });

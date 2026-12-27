@@ -5,7 +5,14 @@ const isRed = c => suit(c) === 1 || suit(c) === 2;
 const val = c => rank(c) === 13 && isRed(c) ? -1 : rank(c);
 /* 7 8: look at your own. 9 10: swap blind. J Q: see another player's card. Black K: see one, then swap or not. Red K: no power. */
 const powerOf = c => ({ 7: 'own', 8: 'own', 9: 'swap', 10: 'swap', 11: 'spy', 12: 'spy', 13: isRed(c) ? null : 'see' })[rank(c)] || null;
-const rnd = n => Math.floor(Math.random() * n);
+/* The daily challenge swaps in a seeded generator, so everyone is dealt the same cards that day. */
+let RND = Math.random;
+const seeded = str => { let h = 1779033703; for (const c of str) { h = Math.imul(h ^ c.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; } return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const rnd = n => Math.floor(RND() * n);
+/* match statistics per player: snaps, snap ms (sum, count, best), wrong snaps, snaps on others, calls, calls won,
+   best winning call, worst miss of a call, red kings lost, turn ms (sum, count), lowest round, points, rounds */
+const KEYS = ['sn', 'ms', 'mn', 'best', 'mi', 'so', 'ca', 'cw', 'cb', 'cx', 'ki', 'tt', 'tn', 'lo', 'pt', 'r'];
+const fresh_ = () => Object.fromEntries(KEYS.map(k => [k, 0]));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 const MAX_PLAYERS = 6, MAX_HAND = 16, CALL_PENALTY = 10, FULL_PENALTY = 5;
@@ -26,7 +33,7 @@ class Game {
   add(id, name, av, bot) {
     if (this.ps.length >= seatsFor(this.o.cards) || this.ps.some(p => p.id === id)) return false;
     const avg = this.ps.length && this.round ? Math.round(this.ps.reduce((a, p) => a + p.score, 0) / this.ps.length) : 0;
-    this.ps.push({ id, name, av, bot: !!bot, score: avg, hand: [], mem: {}, ready: false, peeked: [], gone: false });
+    this.ps.push({ id, name, av, bot: !!bot, score: avg, hand: [], mem: {}, ready: false, peeked: [], gone: false, k: fresh_() });
     return true;
   }
   remove(id) { this.ps = this.ps.filter(p => p.id !== id); }
@@ -35,7 +42,7 @@ class Game {
   on(k) { return this.o[k] !== false; }          // house rules: dbl, other, give, tie
   /* things worth telling when the cards are up; they can hold hidden cards, so they leave the host only in res */
   note(w, t, d) { this.mom.push(Object.assign({ w, t }, d)); if (this.mom.length > 60) this.mom.shift(); }
-  passed(from, to, c) { if (val(c) < 0) this.note(6, 'kGave', { p: from, q: to }); }
+  passed(from, to, c) { if (val(c) < 0) this.ps[from].k.ki++; if (val(c) < 0) this.note(6, 'kGave', { p: from, q: to }); }
   recap(tot, over) {
     if (this.round <= 1 || !this.hist) this.hist = [];
     for (const m of this.mom) this.hist.push({ ...m, r: this.round, p: this.ps[m.p].id, q: m.q == null ? null : this.ps[m.q].id });
@@ -45,6 +52,27 @@ class Game {
     if (this.caller >= 0) { const me = tot[this.caller]; let q = -1; tot.forEach((t, i) => { if (i !== this.caller && (q < 0 || t < tot[q])) q = i; }); top.push({ t: 'call', p: this.caller, q, a: me, b: tot[q] }); }
     return top;
   }
+  sheet(k) { return { sn: k.sn, best: k.best, avg: k.mn ? Math.round(k.ms / k.mn) : 0, mi: k.mi, so: k.so, ca: k.ca, cw: k.cw, turn: k.tn ? Math.round(k.tt / k.tn) : 0, pts: k.r ? Math.round(k.pt / k.r * 10) / 10 : 0, lo: k.lo }; }
+  /* up to six titles for the match, each with the number behind it; nobody hogs them if others qualify */
+  awards() {
+    const all = this.ps.map((p, i) => ({ i, k: p.k, s: this.sheet(p.k) })), pick = (k, f, dir, ok) => { const c = all.filter(x => ok(x)).sort((a, b) => dir * (f(a) - f(b)))[0]; return c ? { k, p: c.i, v: f(c) } : null; };
+    const list = [pick('fast', x => x.k.best, 1, x => x.k.best > 0), pick('king', x => x.k.ki, -1, x => x.k.ki > 0), pick('call', x => x.k.cb, 1, x => x.k.cw > 0), pick('oops', x => x.k.cx, -1, x => x.k.cx > 0), pick('thief', x => x.k.so, -1, x => x.k.so > 0),
+      pick('butter', x => x.k.mi, -1, x => x.k.mi > 1), pick('snaps', x => x.k.sn, -1, x => x.k.sn > 1), pick('slow', x => x.s.turn, -1, x => !this.ps[x.i].bot && x.k.tn > 1), pick('quick', x => x.s.turn, 1, x => !this.ps[x.i].bot && x.k.tn > 1), pick('low', x => x.k.lo, 1, x => x.k.r > 0)].filter(Boolean);
+    const n = {}, out = [], late = []; for (const a of list) (n[a.p] = (n[a.p] || 0) + 1) <= 2 ? out.push(a) : late.push(a); return [...out, ...late].slice(0, 6);
+  }
+
+  /* --- moving a running game to another player's page: the public view plus this hidden part is the whole game --- */
+  vault() {
+    return { d: this.deck, h: this.ps.map(p => p.hand), c: this.disc, w: this.drawn, f: this.first, a: this.age, x: this.missed, k: this.ps.map(p => KEYS.map(k => p.k[k])),
+      m: this.ps.map((p, i) => p.bot ? Object.keys(p.mem) : 0) };
+  }
+  static fromVault(v, x) {
+    const g = new Game(v.o); Object.assign(g, { phase: v.phase, round: v.round, n: v.n, ev: v.ev, stamp: v.stamp, turn: v.turn, caller: v.caller, pw: v.pw, look: v.look, give: v.give || null, snapOpen: v.snap, snapper: v.sn ?? null, res: v.res, mom: [], hist: [],
+      deck: x.d, disc: x.c, drawn: x.w, first: x.f, age: x.a, missed: x.x || [], discN: 1, tAt: Date.now() });
+    g.ps = v.ps.map((p, i) => ({ id: p.id, name: p.name, av: p.av, bot: p.bot, score: p.score, hand: x.h[i], mem: {}, ready: p.r, peeked: p.pk || [], gone: p.gone, again: !!p.ag, k: Object.fromEntries(KEYS.map((k, j) => [k, x.k[i]?.[j] || 0])) }));
+    (x.m || []).forEach((l, i) => { if (Array.isArray(l)) for (const k of l) { const [q, s] = k.split(':'), c = g.ps[q]?.hand[s]; if (c != null) g.ps[i].mem[k] = c; } });
+    return g;
+  }
   level(i) { return this.ps[i].bot ? this.o.bot || 2 : 3; }
   snapStyle(i) { return [[.25, 3000, 3500], [.65, 1500, 2200], [.93, 900, 1300]][this.level(i) - 1]; }     // chance, delay, spread
 
@@ -53,7 +81,8 @@ class Game {
 
   start() {
     if (this.ps.length < 2) return false;
-    if (!this.round) this.first = rnd(this.ps.length);
+    RND = this.o.daily ? seeded(this.o.daily + '#' + this.round) : Math.random;
+    if (!this.round) { this.first = this.o.daily ? 0 : rnd(this.ps.length); for (const p of this.ps) p.k = fresh_(); }
     this.round++;
     const each = this.o.cards;
     this.deck = shuffle([...Array(52 * Math.ceil((each * this.ps.length + 24) / 52)).keys()]);
@@ -61,7 +90,7 @@ class Game {
     this.disc = [this.deck.pop()]; this.discN++;
     this.turn = (this.first + this.round - 1) % this.ps.length;
     this.caller = -1; this.drawn = null; this.pw = null; this.look = null; this.snapOpen = false; this.missed = []; this.snapper = null; this.give = null; this.mom = []; this.ps.forEach(p => p.again = false); this.res = null;
-    this.age = 0; this.log('deal'); this.to('peek');
+    this.age = 0; this.tAt = 0; this.log('deal'); this.to('peek');
     return true;
   }
   again() { for (const p of this.ps) p.score = 0; this.round = 0; return this.start(); }
@@ -85,7 +114,7 @@ class Game {
     return pw === 'own' ? own : pw === 'spy' ? other : own && other;
   }
   next() {
-    this.age++;
+    this.age++; const k = this.ps[this.turn].k; if (this.tAt) { k.tt += Math.min(180000, Date.now() - this.tAt); k.tn++; } this.tAt = Date.now();
     this.drawn = null; this.pw = null; this.look = null;
     this.turn = (this.turn + 1) % this.ps.length;
     this.to('draw');
@@ -96,11 +125,13 @@ class Game {
     const tie = this.on('tie'), won = this.caller >= 0 && tot.every((t, i) => i === this.caller || t > tot[this.caller] || (!tie && t === tot[this.caller]));   // by default a tie counts against the caller
     const add = tot.map((t, i) => i !== this.caller ? t : won ? Math.min(0, t) : t + CALL_PENALTY);
     this.ps.forEach((p, i) => p.score += add[i]);
-    const over = !this.o.target || this.ps.some(p => p.score >= this.o.target);
+    this.ps.forEach((p, i) => { const k = p.k; k.lo = k.r ? Math.min(k.lo, tot[i]) : tot[i]; k.pt += add[i]; k.r++; });
+    if (this.caller >= 0) { const k = this.ps[this.caller].k, t = tot[this.caller]; k.ca++; if (won) { k.cb = k.cw ? Math.min(k.cb, t) : t; k.cw++; } else k.cx = Math.max(k.cx, t - low, 1); }
+    const over = this.o.rounds ? this.round >= this.o.rounds : !this.o.target || this.ps.some(p => p.score >= this.o.target);
     const best = Math.min(...this.ps.map(p => p.score));
     let win = this.ps.map((p, i) => i).filter(i => this.ps[i].score === best);
     if (win.length > 1 && tie) win = win.filter(i => i !== this.caller);        // same rule if the match itself is tied
-    this.res = { tot, add, low, won, over, win, mom: this.recap(tot, over) };
+    this.res = { tot, add, low, won, over, win, mom: this.recap(tot, over), ...(over ? { st: this.ps.map(p => this.sheet(p.k)), aw: this.awards() } : {}) };
     this.snapOpen = false; this.log('reveal'); this.to('reveal');
   }
 
@@ -116,7 +147,7 @@ class Game {
         p.peeked.push(a.s); this.learn(i, i, a.s); return true;
       case 'ready':
         if (ph !== 'peek' || p.ready) return false;
-        p.ready = true; if (this.ps.every(x => x.ready)) this.to('draw'); return true;
+        p.ready = true; if (this.ps.every(x => x.ready)) { this.tAt = Date.now(); this.to('draw'); } return true;
       case 'again':
         if (ph !== 'reveal' || !this.res.over || p.again) return false;
         p.again = true; return true;
@@ -132,13 +163,13 @@ class Game {
       }
       case 'swap': {
         if (ph !== 'drawn' || !my || !has(a.s)) return false;
-        const old = p.hand[a.s]; if (val(old) < 0) this.note(5, 'kToss', { p: i });
+        const old = p.hand[a.s]; if (val(old) < 0) { p.k.ki++; this.note(5, 'kToss', { p: i }); }
         p.hand[a.s] = this.drawn; this.forget(i, a.s); this.learn(i, i, a.s);
         this.discard(old); this.log('swap', { p: i, s: a.s, c: old }); this.next(); return true;
       }
       case 'toss': {
         if (ph !== 'drawn' || !my) return false;
-        const c = this.drawn; this.drawn = null; if (val(c) < 0) this.note(5, 'kToss', { p: i }); this.discard(c); this.log('toss', { p: i, c });
+        const c = this.drawn; this.drawn = null; if (val(c) < 0) { p.k.ki++; this.note(5, 'kToss', { p: i }); } this.discard(c); this.log('toss', { p: i, c });
         const pw = powerOf(c);
         if (pw && this.usable(pw, i)) { this.pw = pw; this.to('power'); } else this.next();
         return true;
@@ -180,10 +211,11 @@ class Game {
           if (this.look && this.look[0] === k && this.look[1] === a.s) this.look = [k, -1];   /* it was being looked at */
           this.disc.push(c); this.discN++;
           const second = this.snapper === i; if (second || !this.on('dbl')) this.snapOpen = false; else this.snapper = i;
+          const ms = Number.isFinite(a.ms) && a.ms > 0 && a.ms < 60000 ? Math.round(a.ms) : 0, st = p.k; st.sn++; if (k !== i) st.so++; if (ms) { st.ms += ms; st.mn++; st.best = st.best ? Math.min(st.best, ms) : ms; }
           this.note(k !== i ? 4 : second ? 3.5 : 1.5, k !== i ? 'snapO' : second ? 'dbl' : 'snap', { p: i, q: k, a: c });   // the first to snap, and nobody else, may snap once more
-          this.log('snap', { p: i, q: k, s: a.s, c, d: second ? 1 : 0 });
+          this.log('snap', { p: i, q: k, s: a.s, c, d: second ? 1 : 0, ms });
         } else {
-          this.missed.push(i); this.note(2, 'miss', { p: i });
+          this.missed.push(i); p.k.mi++; this.note(2, 'miss', { p: i });
           let z = p.hand.indexOf(null); if (z < 0) z = p.hand.length < MAX_HAND ? p.hand.length : -1;
           const x = z < 0 ? null : this.pull();
           if (x == null) { z = -1; p.score += FULL_PENALTY; } else p.hand[z] = x;   // no room left: points instead
@@ -200,7 +232,7 @@ class Game {
   slots(i) { return this.ps[i].hand.map((c, s) => c == null ? -1 : s).filter(s => s >= 0); }
   auto(i, noCall) {
     const lv = this.level(i), p = this.ps[i];
-    if (lv < 3 && this.phase === 'draw') for (const k in p.mem) if (Math.random() < (lv === 1 ? .2 : .05)) delete p.mem[k];      // easier bots forget
+    if (lv < 3 && this.phase === 'draw') for (const k in p.mem) if (RND() < (lv === 1 ? .2 : .05)) delete p.mem[k];      // easier bots forget
     const do_ = a => this.act(p.id, a), mine = this.slots(i);
     const worst = mine.slice().sort((a, b) => this.est(i, b) - this.est(i, a))[0];
     const unknown = mine.filter(s => p.mem[i + ':' + s] == null);
@@ -213,7 +245,7 @@ class Game {
     }
     if (this.phase === 'drawn') {
       const v = val(this.drawn), gain = mine.length ? this.est(i, worst) - v : 0;
-      if (lv === 1 && Math.random() < .3) return do_({ t: 'toss' });
+      if (lv === 1 && RND() < .3) return do_({ t: 'toss' });
       return gain >= (lv === 3 ? 1 : 1.5) ? do_({ t: 'swap', s: worst }) : do_({ t: 'toss' });
     }
     if (this.phase === 'power') {
@@ -221,7 +253,7 @@ class Game {
       if (this.pw === 'own') return unknown.length ? do_({ t: 'look', q: i, s: unknown[rnd(unknown.length)] }) : do_({ t: 'skip' });
       const all = foes.flatMap(j => this.slots(j).map(s => [j, s]));
       if (!all.length) return do_({ t: 'skip' });
-      if (lv === 1 && this.pw !== 'spy' && Math.random() < .5) return do_({ t: 'skip' });
+      if (lv === 1 && this.pw !== 'spy' && RND() < .5) return do_({ t: 'skip' });
       const guess = ([j, s]) => { const v = p.mem[j + ':' + s]; return v == null ? 6.5 : val(v); };
       const best = shuffle(all).sort((a, b) => guess(a) - guess(b))[0];
       if (this.pw === 'spy') { const nu = all.filter(([j, s]) => p.mem[j + ':' + s] == null), [q, s] = nu[0] || all[0]; return do_({ t: 'look', q, s }); }
@@ -271,4 +303,4 @@ class Game {
     return any ? { c, held } : null;
   }
 }
-if (typeof module !== 'undefined') module.exports = { Game, val, rank, powerOf };
+if (typeof module !== 'undefined') module.exports = { colsFor, Game, val, rank, powerOf };

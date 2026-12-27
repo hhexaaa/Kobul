@@ -5,11 +5,11 @@
 <meta name="description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
 <meta property="og:title" content="Kobul card game">
 <meta property="og:description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
-<meta name="kobul-version" content="5c5d078afbec">
+<meta name="kobul-version" content="936b73e549b6">
 <meta name="theme-color" content="#0b3640">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='8' fill='%23e8412a' stroke='%23ffd9b8' stroke-width='4'/%3E%3Cpath d='M20 38c-6 0-6-9 1-9 0-9 13-10 15-3 3-6 14-3 12 4 6 0 6 8 0 8Z' fill='%23ffd9b8'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.look=JSON.parse(localStorage.getItem("k-look"))||"dawn"}catch{document.documentElement.dataset.look="dawn"}</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Figtree:wght@400;600;800&family=Manrope:wght@400;600;800&family=Outfit:wght@400;600;700;800&family=Shrikhand&family=Sora:wght@400;600;700;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Chakra+Petch:wght@400;600;700&family=Fredoka:wght@400;600;700&family=Playfair+Display:wght@800&family=Figtree:wght@400;600;800&family=Manrope:wght@400;600;800&family=Outfit:wght@400;600;700;800&family=Shrikhand&family=Sora:wght@400;600;700;800&family=Unbounded:wght@800&display=swap">
 <style>
 :root{color-scheme:light;--deep:#0b3640;--teal:#14525c;--mist:#e8f0ec;--ink:#0f2f37;--red:#e8412a;--redd:#b52c19;--sun:#ffd9b8;--head:Shrikhand,"Cooper Black",Georgia,serif}
 *{box-sizing:border-box;min-width:0}
@@ -40,7 +40,7 @@ h1,h2{font-family:var(--head);font-weight:400;line-height:1.05;margin:0}
 .f u{position:absolute;right:7%;top:7%;width:27%;aspect-ratio:1;border-radius:50%;background:#0b3640;text-decoration:none;display:grid;place-items:center}
 .f u svg{width:68%;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="themes.css?v=cdef5fd9"></head><body>
+</style><link rel="stylesheet" href="themes.css?v=63345cec"></head><body>
 
 <style>
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
@@ -129,7 +129,7 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 #tables button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--mist);padding:6px 14px 6px 8px;text-align:left}
 #tables button:not(:disabled):hover{background:var(--sun)}
 #tables .av{width:42px;flex:none}#tables span{flex:1;font-weight:600;overflow-wrap:anywhere}#tables em{font-style:normal;font-weight:800;color:var(--redd);white-space:nowrap}
-.av{display:block;overflow:visible}
+.av{display:block;overflow:visible;width:100%;height:auto}
 .av .lid{animation:blink 5s infinite}
 @keyframes blink{0%,94%,100%{opacity:0}96%,98%{opacity:1}}
 @media(max-width:760px){#home{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}#fan{height:190px}.hero h1{font-size:68px}.hero p{font-size:16px}}
@@ -140,6 +140,7 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 <label for="name" data-i="yname">Your name</label><input id="name" maxlength="14" autocomplete="off" data-p="yph">
 <div id="avs" role="group" aria-label="Choose your animal"></div>
 <div class="two"><button class="btn" id="bCreate" data-i="create">Create a table</button><button class="btn alt" id="bSolo" data-i="solo">Play with bots</button></div>
+<button class="btn alt wide" id="bDaily"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4ZM4 10h16M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg><span id="dlbl"></span></button>
 <div class="two row2"><button class="btn alt wide" id="bTut"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5ZM7 11.500V16c2.500 2.500 7.500 2.500 10 0v-4.500M21 9v6"/></svg><span data-i="tutbtn"></span></button><button class="btn alt wide" id="bWins"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 5.500H3.500c0 3 1.500 4.500 4 5M17 5.500h3.500c0 3-1.500 4.500-4 5M12 14v3.500M8 20h8M9.500 17.500h5"/></svg><span id="winlbl"></span></button></div>
 <form class="join" id="fJoin"><input id="code" maxlength="4" autocomplete="off" aria-label="Table code" data-p="tcodeph"><button class="btn alt" data-i="join">Join</button></form>
 <p id="net" role="status" data-i="connecting">Connecting to the online lobby…</p><div id="tables"></div><button class="btn alt wide" id="bLobby" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg><span id="lobbylast"></span></button>
@@ -169,6 +170,7 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 <main id="wait" hidden><div class="panel">
 <div class="code"><div><h2 id="clab" style="font-size:20px" data-i="tcode">Table code</h2><strong id="tcode"></strong></div><button class="btn alt" id="bCopy" data-i="copyLink">Copy code</button></div>
 <div id="seats"></div>
+<div id="openrow"><label class="sw"><input type="checkbox" id="r_open" role="switch"><i></i><span><b data-i="r_open"></b><small data-i="d_open"></small></span></label></div>
 <div class="opts"><label><span data-i="grid"></span><select id="oGrid"><option value="4">4 (2×2)</option><option value="6">6 (3×2)</option><option value="8">8 (4×2)</option><option value="9">9 (3×3)</option><option value="12">12 (4×3)</option><option value="16">16 (4×4)</option></select></label>
 <label><span data-i="until"></span><select id="oTarget"><option value="0" data-i="one">One round</option><option value="50" data-i="p50">50 points</option><option value="100" data-i="p100">100 points</option><option value="200" data-i="p200">200 points</option></select></label>
 <label><span data-i="timer"></span><select id="oTime"><option value="30" data-i="s30">30 seconds</option><option value="60" data-i="s60">60 seconds</option><option value="0" data-i="s0">No timer</option></select></label>
@@ -191,7 +193,7 @@ body.play{background:#0b3640}
 .who div{line-height:1.3;font-size:14px;font-weight:600;overflow:hidden}
 .who div b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who div span{font-size:13px;font-weight:400;opacity:.9;white-space:nowrap}
-.a{position:relative;flex:none}.a .ring{position:absolute;inset:-5px;overflow:visible;transform:rotate(-90deg);visibility:hidden}
+.a{position:relative;flex:none}.a .ring{position:absolute;left:-5px;top:-5px;width:calc(100% + 10px);height:calc(100% + 10px);overflow:visible;transform:rotate(-90deg);visibility:hidden}
 .ring circle{fill:none;stroke-width:7;stroke:#ffffff2e}.ring circle+circle{stroke:#ffd35c;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}
 .turn .ring.go{visibility:visible}.go circle+circle{animation:run linear forwards}
 @keyframes run{70%{stroke:#ffd35c}90%,100%{stroke:#ff5a3d}100%{stroke-dashoffset:1}}
@@ -273,10 +275,10 @@ body.play{background:#0b3640}
 <section id="say"><div id="prog" hidden><i></i></div><p id="msg" role="status"></p><p id="last"></p><div id="btns"></div></section>
 <section id="mine" aria-label="Your hand"><button class="btn" id="bKob">Kobul!</button><div id="emo"></div></section>
 </main>
-<div id="fly" aria-hidden="true"></div><div id="boom" aria-hidden="true"></div><div id="mist" aria-hidden="true"></div>
+<div id="amb" aria-hidden="true"></div><div id="fly" aria-hidden="true"></div><div id="boom" aria-hidden="true"></div><div id="mist" aria-hidden="true"></div>
 
 <style>
-#res{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:auto;max-width:640px;background:#fff;border-radius:24px 24px 0 0;padding:20px;max-height:74%;overflow:auto;box-shadow:0 -12px 40px #04161b88;animation:rise .5s cubic-bezier(.2,1.2,.4,1)}
+#res{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:auto;max-width:640px;background:#fff;border-radius:24px 24px 0 0;padding:20px;max-height:74%;overflow:auto;box-shadow:0 -6px 34px #0000002e;animation:rise .5s cubic-bezier(.2,1.2,.4,1)}
 @keyframes rise{from{transform:translateY(100%)}}
 #res h2{font-size:32px;color:var(--red)}
 #res ol{list-style:none;margin:12px 0 16px;padding:0;display:grid;gap:6px}
@@ -284,7 +286,7 @@ body.play{background:#0b3640}
 #res li{animation:row .45s cubic-bezier(.2,1,.4,1) backwards}@keyframes row{from{opacity:0;transform:translateY(24px)}}
 #res .hd{display:flex;align-items:center;gap:14px}#res .hd .av{width:64px;animation:hop .5s ease-in-out infinite alternate}@keyframes hop{to{transform:translateY(-8px) rotate(4deg)}}
 #res li.w{background:var(--sun)}
-#res li b{display:block;line-height:1.2;overflow-wrap:anywhere}#res li span{font-size:14px}
+#res li>.av{width:40px}#res li b{display:block;line-height:1.2;overflow-wrap:anywhere}#res li span{font-size:14px}
 #res li strong span{font-size:inherit}#res li em{font-style:normal;font-weight:800}#res li strong{font:400 26px/1 var(--head);text-align:right}
 #res li em small,#res li strong small{display:block;font:400 13px/1.2 Figtree,sans-serif}
 dialog{border:0;border-radius:24px;padding:22px;max-width:600px;width:calc(100% - 24px);max-height:88%;color:var(--ink)}
@@ -295,6 +297,7 @@ dialog p,dialog ul{margin:6px 0}
 dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-between;gap:12px;background:var(--mist);border-radius:12px;padding:9px 14px}dd{margin:0;font-weight:800;white-space:nowrap}dialog .note{font-size:14px;margin-top:12px}dialog .btn.alt{background:var(--mist)!important}#bWipe{box-shadow:none}
 #lkl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0 18px}
 #lkl button{border:3px solid transparent;border-radius:20px;background:var(--mist);padding:6px 6px 8px;font-weight:700;min-height:44px}
+#lkl button{display:flex;flex-direction:column;align-items:center}#lkl span.pv{width:100%;flex:none}#lkl button:disabled{cursor:default}#lkl small{display:block;font-weight:400;font-size:13px;line-height:1.25}#lkl .lock{filter:grayscale(.8) brightness(.8)}#lkl .lock svg.lk{position:absolute;inset:0;margin:auto;width:34px;stroke:#fff;fill:#0008;stroke-width:2;z-index:2}.unl .pv{--w:20px;display:block;width:44px;height:62px;border-radius:8px}
 #lkl button[aria-pressed=true]{border-color:var(--ink)}
 #lkl span.pv{--w:38px;display:flex;justify-content:center;align-items:center;gap:7px;height:96px;border-radius:13px;margin-bottom:7px;position:relative;overflow:hidden}
 #lkl .pv::before{content:"";position:absolute;inset:14px 12px;border-radius:14px;background:var(--pl)}dialog ul{padding-left:20px}
@@ -309,9 +312,14 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 #pip header{display:flex;align-items:center;padding:0 2px 0 14px;height:36px;font-weight:800;font-size:15px}#pip header span{margin-right:auto}#pipX{height:36px}#pipX svg{width:18px}
 #pipgo{display:block;width:100%;border:0;background:none;padding:0;text-align:center}
 #pipst{position:relative;height:86px;margin:0 10px;border-radius:14px;background:var(--mist);overflow:hidden}#pipst .card{position:absolute;left:0;top:0}#pipst .in{transition:none}
+@media(max-width:700px){#pip:not([hidden])~#res{max-height:calc(100% - 258px)}}
 .pa{position:absolute;top:23px;width:40px}.pa.big{width:58px;top:14px;margin-left:-9px}.pn{position:absolute;top:24px;font:400 32px/1.2 var(--head);font-weight:800;color:#5b6b6f}.pn.ok{color:var(--red)}
 #pipc{display:block;min-height:56px;padding:8px 14px 12px;font-weight:600;font-size:14px;line-height:1.3;text-wrap:balance}
 .again{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px}.again span{text-align:center;opacity:.42;filter:grayscale(1);transition:opacity .3s}.again span.yes{opacity:1;filter:none}.again .av{width:36px;margin:auto}.again small{font-size:13px;display:block}.again b{width:100%;font-size:15px}
+#openrow{margin:0 0 18px}#res h3{margin:22px 0 8px;font-size:17px}
+.aws{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.aws div{display:flex;align-items:center;gap:10px;background:var(--mist);border-radius:14px;padding:9px 12px;line-height:1.2;animation:row .45s cubic-bezier(.2,1.3,.4,1) backwards}.aws .av{width:40px;flex:none}.aws small{display:block;font-size:13px}.aws b{display:block;font-size:20px;margin:1px 0}
+.sts{overflow-x:auto;border-radius:14px;background:var(--mist)}.sts table{border-collapse:collapse;width:100%;font-size:14px}.sts th,.sts td{padding:8px 10px;text-align:center;white-space:nowrap}.sts tbody th{text-align:left;font-weight:600;position:sticky;left:0;background:var(--mist)}.sts td{font-weight:800}.sts tbody tr{border-top:1px solid #0000000f}.sts thead .av{width:28px;margin:0 auto 2px}.sts thead th{font-weight:600;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.sqs{display:flex;gap:8px;margin:0 0 14px}.sqs span{flex:1;border-radius:12px;padding:12px 4px;text-align:center;font-weight:800;color:#10262b}.q0{background:#8fd694}.q1{background:#ffd667}.q2{background:#ff9c8a}
 .mini{display:block;width:44px;aspect-ratio:5/7;border-radius:6px;border:2.5px solid #fff;background:var(--back) center/100% 100%;box-shadow:0 2px 6px #0004;flex:none}
 .unl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;background:var(--sun);border-radius:16px;padding:12px 14px;margin-bottom:14px}.unl b{display:block;line-height:1.25}.lnk{border:0;background:none;padding:4px 0;min-height:32px;font-weight:800;color:var(--redd);text-decoration:underline}
 #bkl{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin:12px 0 20px}#bkl button{border:3px solid transparent;border-radius:16px;background:var(--mist);padding:10px 4px 8px;line-height:1.2;display:grid;justify-items:center;align-content:start;gap:6px;color:var(--ink)}#bkl button[aria-pressed=true]{border-color:var(--ink)}#bkl b{font-size:14px}#bkl small{font-size:13px}#bkl .mini{width:54px;position:relative}
@@ -339,14 +347,15 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 <section id="chat" hidden><header><h2 id="chatT"></h2><button class="ic" id="bChatX"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></header><div id="log" role="log"></div>
 <form id="fChat"><input id="say1" maxlength="120" autocomplete="off" enterkeyhint="send"><button class="btn" data-i="sendmsg"></button></form></section>
 <div id="toast" role="alert" hidden></div>
+<dialog id="dailyD"><h2 data-i="daily"></h2><div id="dbody"></div><p data-i="dNote" class="note"></p><div class="acts" style="margin-top:16px"><button class="btn" id="bDshare" data-i="sharebtn"></button><button class="btn alt" id="bDX" data-i="done"></button></div></dialog>
 <dialog id="statsD"><h2 data-i="wTitle"></h2><div id="sbody"></div><p data-i="wNote" class="note"></p><div class="acts" style="margin-top:16px"><button class="btn" id="bStatsX" data-i="done"></button><button class="btn alt" id="bWipe"></button></div></dialog>
 <dialog id="looks"><h2 data-i="looks"></h2><p data-i="looksub"></p><div id="lkl"></div><h3 data-i="backs"></h3><p data-i="backsub"></p><div id="bkl"></div><button class="btn" id="bLookX" data-i="done"></button></dialog>
 <dialog id="rules"><div id="rtable" hidden></div><div id="rtext"></div>
 <button class="btn" id="bClose" style="margin-top:12px" data-i="got">Got it</button></dialog>
 
 <script src="mqtt.min.js?v=c73b6ade"></script>
-<script src="net.js?v=86a9bece"></script>
-<script src="engine.js?v=a201e4aa"></script>
-<script src="lang.js?v=8a31c0ac"></script>
-<script src="app.js?v=059ab5e7"></script>
+<script src="net.js?v=44a20f2f"></script>
+<script src="engine.js?v=7cf6f325"></script>
+<script src="lang.js?v=2aa42028"></script>
+<script src="app.js?v=e4540345"></script>
 </body></html>
