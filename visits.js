@@ -7,4 +7,11 @@ window.kobulHit = (path, title, event = true) => {
   const url = `https://${COUNTER}.goatcounter.com/count?` + new URLSearchParams(d);
   try { if (!navigator.sendBeacon?.(url)) new Image().src = url; } catch {}
 };
+/* the public totals for the home screen; GoatCounter refreshes them every few hours, so each browser asks at most twice an hour */
+window.kobulTotals = async () => {
+  if (!COUNTER || location.hostname !== 'hhexaaa.github.io') return null;
+  try { const o = JSON.parse(localStorage.getItem('k-totals')); if (o && Date.now() - o.at < 18e5 && Date.now() >= o.at) return o; } catch {}
+  const get = async p => { const r = await fetch(`https://${COUNTER}.goatcounter.com/counter/${encodeURIComponent(p)}.json`); if (r.status === 404) return 0; if (!r.ok) throw new Error(r.status); return +String((await r.json()).count).replace(/\D/g, '') || 0; };
+  try { const v = await get('/'), m = await Promise.all(['started-online', 'started-bots', 'started-daily'].map(get)), o = { at: Date.now(), visits: v, matches: m[0] + m[1] + m[2] }; try { localStorage.setItem('k-totals', JSON.stringify(o)); } catch {} return o; } catch { return null; }
+};
 window.KOBUL_COUNTED = !!COUNTER; kobulHit('/', 'Kobul', false);

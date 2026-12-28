@@ -592,7 +592,9 @@ function startDaily() {
 $('bDaily').onclick = startDaily; $('bDshare').onclick = shareDaily; $('bDX').onclick = () => $('dailyD').close();
 
 let sureWipe = 0;
-function drawWins() {
+let totals = null; function drawTotals() { const e = $('totals'); if (e) { e.textContent = totals ? L('totals', totals.visits, totals.matches) : ''; e.hidden = !e.textContent; } }
+window.kobulTotals?.().then(t => { totals = t; drawTotals(); });
+function drawWins() { drawTotals();
   const s = stats(), p = s.on.p + s.bot.p; $('winlbl').textContent = L('winsN', wins(s));
   $('sbody').innerHTML = `<div class="big"><strong>${+wins(s)}</strong><span>${esc(L('winsof', p))}</span></div><dl>${[['wOnline', L('of', s.on.w, s.on.p)], ['wBots', L('of', s.bot.w, s.bot.p)], ['wRun', s.run], ['wBest', s.best], ['wCalls', L('of', s.good, s.calls)], ['wFast', s.fast ? fms(s.fast) : '–']].map(([k, x]) => `<div><dt>${esc(L(k))}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`;
   $('bWipe').textContent = L('wipe'); $('bWipe').disabled = !p && !s.calls;

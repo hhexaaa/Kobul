@@ -5,7 +5,7 @@
 <meta name="description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
 <meta property="og:title" content="Kobul card game">
 <meta property="og:description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
-<meta name="kobul-version" content="bc406a1e038d">
+<meta name="kobul-version" content="cfe24f820cff">
 <meta name="theme-color" content="#0b3640">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='8' fill='%23e8412a' stroke='%23ffd9b8' stroke-width='4'/%3E%3Cpath d='M20 38c-6 0-6-9 1-9 0-9 13-10 15-3 3-6 14-3 12 4 6 0 6 8 0 8Z' fill='%23ffd9b8'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.look=JSON.parse(localStorage.getItem("k-look"))||"dawn"}catch{document.documentElement.dataset.look="dawn"}</script>
@@ -144,6 +144,7 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 <div class="two row2"><button class="btn alt wide" id="bTut"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5ZM7 11.500V16c2.500 2.500 7.500 2.500 10 0v-4.500M21 9v6"/></svg><span data-i="tutbtn"></span></button><button class="btn alt wide" id="bWins"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 5.500H3.500c0 3 1.500 4.500 4 5M17 5.500h3.500c0 3-1.500 4.500-4 5M12 14v3.500M8 20h8M9.500 17.500h5"/></svg><span id="winlbl"></span></button></div>
 <form class="join" id="fJoin"><input id="code" maxlength="4" autocomplete="off" aria-label="Table code" data-p="tcodeph"><button class="btn alt" data-i="join">Join</button></form>
 <p id="net" role="status" data-i="connecting">Connecting to the online lobby…</p><div id="tables"></div><button class="btn alt wide" id="bLobby" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg><span id="lobbylast"></span></button>
+<p id="totals" hidden></p>
 <p id="counted" data-i="counted" hidden></p>
 </section></main>
 
@@ -320,7 +321,7 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 #openrow{margin:0 0 18px}#res h3{margin:22px 0 8px;font-size:17px}
 .aws{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.aws div{display:flex;align-items:center;gap:10px;background:var(--mist);border-radius:14px;padding:9px 12px;line-height:1.2;animation:row .45s cubic-bezier(.2,1.3,.4,1) backwards}.aws .av{width:40px;flex:none}.aws small{display:block;font-size:13px}.aws b{display:block;font-size:20px;margin:1px 0}
 .sts{overflow-x:auto;border-radius:14px;background:var(--mist)}.sts table{border-collapse:collapse;width:100%;font-size:14px}.sts th,.sts td{padding:8px 10px;text-align:center;white-space:nowrap}.sts tbody th{text-align:left;font-weight:600;position:sticky;left:0;background:var(--mist)}.sts td{font-weight:800}.sts tbody tr{border-top:1px solid #0000000f}.sts thead .av{width:28px;margin:0 auto 2px}.sts thead th{font-weight:600;max-width:90px;overflow:hidden;text-overflow:ellipsis}
-#counted{font-size:13px;opacity:.75;text-align:center;margin:10px 0 0}#picimg{display:block;width:100%;height:auto;border-radius:16px;margin:12px 0}#picimg:not([src]){display:none}.pact{position:sticky;bottom:-22px;background:inherit;padding:10px 0 14px;margin-bottom:-10px}.ana{margin:0;padding:14px 16px 14px 34px;background:var(--mist);border-radius:14px;display:grid;gap:7px;font-size:15px;line-height:1.35}.ana li{display:list-item!important;background:none!important;padding:0!important;border-radius:0!important;animation:none!important}#res .ana{list-style:disc}
+#counted{font-size:13px;opacity:.75;text-align:center;margin:4px 0 0}#totals{font-weight:700;text-align:center;margin:14px 0 0;font-variant-numeric:tabular-nums}#picimg{display:block;width:100%;height:auto;border-radius:16px;margin:12px 0}#picimg:not([src]){display:none}.pact{position:sticky;bottom:-22px;background:inherit;padding:10px 0 14px;margin-bottom:-10px}.ana{margin:0;padding:14px 16px 14px 34px;background:var(--mist);border-radius:14px;display:grid;gap:7px;font-size:15px;line-height:1.35}.ana li{display:list-item!important;background:none!important;padding:0!important;border-radius:0!important;animation:none!important}#res .ana{list-style:disc}
 .sqs{display:flex;gap:8px;margin:0 0 14px}.sqs span{flex:1;border-radius:12px;padding:12px 4px;text-align:center;font-weight:800;color:#10262b}.q0{background:#8fd694}.q1{background:#ffd667}.q2{background:#ff9c8a}
 .mini{display:block;width:44px;aspect-ratio:5/7;border-radius:6px;border:2.5px solid #fff;background:var(--back) center/100% 100%;box-shadow:0 2px 6px #0004;flex:none}
 .unl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;background:var(--sun);border-radius:16px;padding:12px 14px;margin-bottom:14px}.unl b{display:block;line-height:1.25}.lnk{border:0;background:none;padding:4px 0;min-height:32px;font-weight:800;color:var(--redd);text-decoration:underline}
@@ -359,9 +360,9 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 <script src="mqtt.min.js?v=c73b6ade"></script>
 <script src="net.js?v=44a20f2f"></script>
 <script src="engine.js?v=a1c79876"></script>
-<script src="lang.js?v=1b16c567"></script>
+<script src="lang.js?v=d7ae3072"></script>
 <script src="share.js?v=864298fe"></script>
-<script src="visits.js?v=ce447649"></script>
+<script src="visits.js?v=9125b670"></script>
 <script>document.getElementById("counted").hidden = !window.KOBUL_COUNTED</script>
-<script src="app.js?v=4a7e88bb"></script>
+<script src="app.js?v=c029251d"></script>
 </body></html>
