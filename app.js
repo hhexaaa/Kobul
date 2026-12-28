@@ -669,8 +669,9 @@ function changed() { save(); publish(); show_(Object.assign(structuredClone(G.vi
 function save() { store('k-host', G && !tut ? { g: G, code, solo, lastN, term } : null); if (G?.o.daily && !G.res?.over) store('k-dgame', { date: G.o.daily, g: G }, localStorage); }
 function nextRound() {
   if (G.phase !== 'reveal' && G.phase !== 'lobby') return;
-  G.ps.filter(p => p.gone && !p.bot).forEach(p => G.remove(p.id)); while (G.ps.length < 2) addBot();
-  hostPeers(true); if (G.res?.over) { G.again(); tally(); } else G.start(); changed(); announce();
+  G.ps.filter(p => p.gone && !p.bot).forEach(p => G.remove(p.id)); const had = new Set(G.ps.map(p => p.id)), last = Math.max(0, ...G.ps.map(p => p.score)); while (G.ps.length < 2) addBot();
+  hostPeers(true); if (!G.res?.over) for (const p of G.ps) if (!had.has(p.id)) p.score = last;      // joining late is no advantage: you start level with last place
+  if (G.res?.over) { G.again(); tally(); } else G.start(); changed(); announce();
 }
 setInterval(() => {
   const g = G; if (!g || g.phase === 'lobby') return; const now = Date.now(), lim = g.o.time * 1000;
