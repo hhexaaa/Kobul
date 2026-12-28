@@ -554,11 +554,13 @@ function results() {
 const EMPTY = { on: { p: 0, w: 0 }, bot: { p: 0, w: 0 }, run: 0, best: 0, calls: 0, good: 0, fast: 0, last: '', lastR: '' };
 const stats = () => { const s = store('k-stats', undefined, localStorage); return s && s.on && s.bot ? { ...structuredClone(EMPTY), ...s } : structuredClone(EMPTY); };
 const wins = s => s.on.w + s.bot.w;
+/* the website counts matches without saying who played; inside Claude there is no counter and this does nothing */
+function tally(done) { if (!window.kobulHit || !G) return; const kind = tut ? 'tutorial' : G.o.daily ? 'daily' : solo ? 'bots' : 'online'; kobulHit((done ? 'finished-' : 'started-') + kind, (done ? 'Finished: ' : 'Started: ') + { tutorial: 'tutorial', daily: 'daily challenge', bots: 'match with bots', online: 'online match' }[kind]); if (!done && kind === 'online') { const n = G.ps.filter(p => !p.bot).length; kobulHit('online-people-' + n, `Online match with ${n} ${n === 1 ? 'person' : 'people'}`); } }
 function record(v) {       // called once per finished round; the ids stop a page reload from counting it twice
   gained = []; if (tut || ME < 0 || !v.res) return; const s = stats(), id = [solo ? 'bots' : code, v.stamp, ...v.ps.map(p => p.score)].join(); if (s.lastR === id) return; s.lastR = id; if (v.o.daily) dailyRound(v);
   if (v.caller === ME) { s.calls++; if (v.res.won) s.good++; }
   const quick = v.ev.filter(e => e.t === 'snap' && e.p === ME && e.ms > 0).map(e => e.ms).concat(v.res.st?.[ME]?.best || []); if (quick.length) s.fast = Math.min(s.fast || 1e9, ...quick);
-  if (v.res.over) { const k = solo ? s.bot : s.on; k.p++; if (v.res.win.includes(ME)) { k.w++; s.run++; s.best = Math.max(s.best, s.run); } else s.run = 0; }
+  if (v.res.over) { tally(true); const k = solo ? s.bot : s.on; k.p++; if (v.res.win.includes(ME)) { k.w++; s.run++; s.best = Math.max(s.best, s.run); } else s.run = 0; }
   store('k-stats', s, localStorage); checkBacks(true); drawWins();
 }
 /* ---------- daily challenge: the same deals for everyone on one date, three rounds against three bots ---------- */
@@ -584,7 +586,7 @@ function startDaily() {
   if (!who()) return; const day = dayKey(), r = daily(); if (r.date === day && r.done) return openDaily();
   tut = null; host0(true); code = ''; const old = store('k-dgame', undefined, localStorage);
   if (old?.date === day && old.g) { G = Game.revive(old.g); if (G.idx(CID) < 0) G.ps[0].id = CID; lastEv = null; }
-  else { G = new Game({ cards: 4, target: 0, rounds: 3, daily: day, time: 0, bot: 2 }); G.add(CID, me.name, me.av); const free = [4, 3, 5, 0].filter(a => a !== me.av); ['Bimo', 'Sari', 'Jaka'].forEach((n, i) => G.add('day' + i, n, free[i], true)); G.start(); }
+  else { G = new Game({ cards: 4, target: 0, rounds: 3, daily: day, time: 0, bot: 2 }); G.add(CID, me.name, me.av); const free = [4, 3, 5, 0].filter(a => a !== me.av); ['Bimo', 'Sari', 'Jaka'].forEach((n, i) => G.add('day' + i, n, free[i], true)); G.start(); tally(); }
   changed();
 }
 $('bDaily').onclick = startDaily; $('bDshare').onclick = shareDaily; $('bDX').onclick = () => $('dailyD').close();
@@ -624,7 +626,7 @@ const STEPS = [
   { btn: 'next' }, { t: 'peek', at: [[0, 0], [0, 1]], n: 2 }, { t: 'ready', btn: 'irem' }, { t: 'draw' }, { t: 'swap', at: [[0, 0]] }, { opp: 1 }, { t: 'snap', at: [[0, 1]] },
   { t: 'draw' }, { t: 'toss', btn: 'discard' }, { t: 'look', at: [[0, 2]] }, { t: 'done', btn: 'got' }, { opp: 1 }, { t: 'draw' }, { t: 'toss', btn: 'discard' }, { t: 'look', at: [[1, 3]] }, { t: 'bswap', at: [[0, 2]] }, { opp: 1 }, { t: 'call' }, {}];
 function startTut() {
-  const n = $('name').value.trim(); host0(true); tut = { i: 0, c: 0 }; code = ''; for (const k of RULES) G.o[k] = true; G.o.target = 0; G.o.cards = 4; G.add(CID, n ? clean(n) : L('you2'), me.av); G.add('coach', 'Wulan', me.av === 2 ? 0 : 2, true); G.first = 0; G.round = 1; G.first = 1; G.start(); G.turn = 0;
+  const n = $('name').value.trim(); host0(true); tut = { i: 0, c: 0 }; code = ''; for (const k of RULES) G.o[k] = true; G.o.target = 0; G.o.cards = 4; G.add(CID, n ? clean(n) : L('you2'), me.av); G.add('coach', 'Wulan', me.av === 2 ? 0 : 2, true); G.first = 0; G.round = 1; G.first = 1; G.start(); tally(); G.turn = 0;
   const mine = [12, 3, 24, 26], hers = [9, 32, 7, 38], next = [14, 29, 45, 5, 51, 17], top = 18, used = [...mine, ...hers, ...next, top];
   G.ps[0].hand = mine; G.ps[1].hand = hers; G.ps[1].ready = true; G.disc = [top]; G.deck = [...Array(52).keys()].filter(c => !used.includes(c)).concat(next.reverse()); changed();
 }
@@ -645,7 +647,7 @@ function save() { store('k-host', G && !tut ? { g: G, code, solo, lastN, term } 
 function nextRound() {
   if (G.phase !== 'reveal' && G.phase !== 'lobby') return;
   G.ps.filter(p => p.gone && !p.bot).forEach(p => G.remove(p.id)); while (G.ps.length < 2) addBot();
-  hostPeers(true); G.res?.over ? G.again() : G.start(); changed(); announce();
+  hostPeers(true); if (G.res?.over) { G.again(); tally(); } else G.start(); changed(); announce();
 }
 setInterval(() => {
   const g = G; if (!g || g.phase === 'lobby') return; const now = Date.now(), lim = g.o.time * 1000;
@@ -812,7 +814,7 @@ $('avs').innerHTML = AN.map((a, i) => `<button aria-pressed="${i === me.av}" ari
 $('bTut').onclick = startTut; $('bCreate').onclick = create; $('bSolo').onclick = () => startSolo(); $('fJoin').onsubmit = e => { e.preventDefault(); join($('code').value); };
 $('tables').onclick = e => { const b = e.target.closest('button'); if (b) join(b.dataset.c); };
 $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#table-' + code.toLowerCase()); toast(L('copiedLink')); } catch { toast(L('share', code)); } };
-$('bStart').onclick = () => { if (G?.ps.length > 1) { G.start(); changed(); announce(); } }; $('bBot').onclick = () => { addBot(); changed(); announce(); };
+$('bStart').onclick = () => { if (G?.ps.length > 1) { G.start(); tally(); changed(); announce(); } }; $('bBot').onclick = () => { addBot(); changed(); announce(); };
 for (const [id, k] of [['oGrid', 'cards'], ['oTarget', 'target'], ['oTime', 'time'], ['oBot', 'bot']]) $(id).onchange = () => { if (G) { if (k === 'cards' && G.o.target) G.o.target = +$(id).value > 9 ? 200 : +$(id).value > 6 ? 100 : 50; G.o[k] = +$(id).value; keepOpts(); changed(); } };
 function keepOpts() { store('k-opts', Object.fromEntries([...RULES, 'bot', 'open'].map(k => [k, G.o[k] ?? (k === 'open' ? (store('k-opts', undefined, localStorage)?.open ?? true) : undefined)])), localStorage); }
 $('r_open').onchange = () => { if (G) { G.o.open = $('r_open').checked; keepOpts(); changed(); announce(); } };

@@ -107,6 +107,7 @@ Then open `http://localhost:8000`.
 | `app.js` | Drawing, animation, sound and tables |
 | `share.js` | The match picture |
 | `net.js` | Online connection |
+| `visits.js` | Anonymous count of visits and matches, without cookies, names or table codes |
 | `lang.js` | All text in both languages |
 | `themes.css` | The themes |
 
