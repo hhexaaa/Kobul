@@ -190,7 +190,7 @@ function refresh() {
   const hd = $('held'), mine = my && ph === 'drawn'; hd.classList.toggle('full', mine); const pwr = ph === 'power' && ['own', 'spy', 'see', 'swap'].includes(V.pw) ? V.pw : ''; if (hd.dataset.p !== pwr) { hd.dataset.p = pwr; hd.innerHTML = pwr ? `<span class="pwr"><svg viewBox="0 0 24 24"><use href="#${pwr}"/></svg></span>` : ''; }
   if (!mine) { if (!pwr) hd.replaceChildren(); } else if (!hd.firstChild) hd.append(mk(SEC?.held, okc(SEC?.held))); else setC(hd.firstChild, SEC?.held, okc(SEC?.held));
   ds.lastChild.textContent = L(canSnap() ? (V.sn === ME ? 'snap2' : 'snapHere') : 'discards'); ds.classList.toggle('open', canSnap() && (!tut || STEPS[V.tut]?.t === 'snap'));
-  say(); spot(act_ ? V.turn : -1);
+  say(); spot(act_ ? V.turn : -1); drawSpecs(); $('game').classList.toggle('watcher', ME < 0);
 }
 function spot(q) {      // one highlight that glides from player to player
   const e = seatEl(q), o = $('spot').style; if (!e) { o.opacity = 0; return; }
@@ -200,7 +200,7 @@ addEventListener('resize', () => refresh());
 function say() {
   const ph = V.phase, my = V.turn === ME, p = V.ps[V.turn], m = V.ps[ME], b = [];
   let t = '';
-  if (ME < 0) t = L(ph === 'reveal' ? 'over' : 'watch');
+  if (ME < 0) { t = L(ph === 'reveal' ? 'over' : just ? 'watchJust' : isFull() ? 'watchFull' : 'watch'); if (!G) b.push([L(just ? 'joinnext' : 'justwatch'), () => setJust(!just), !just]); }
   else if (V.give) t = V.give.p === ME ? L('giveMe', V.ps[V.give.q].name) : L('giveO', V.ps[V.give.p].name, V.give.q === ME ? L('youObj') : V.ps[V.give.q].name);
   else if (ui.snap) { t = L('which', RN[rank(top_()) - 1]); b.push([L('cancel'), () => { ui.snap = false; refresh(); }, 1]); }
   else if (ph === 'peek') { if (m.r) t = L('waitothers'); else if (m.pk.length < peeksFor(V.o.cards)) t = L('peekn', peeksFor(V.o.cards) - m.pk.length); else { t = L('rem2'); b.push([L('irem'), () => send({ t: 'ready' })]); } }
@@ -602,6 +602,27 @@ function drawWins() { drawTotals();
 $('bWins').onclick = () => { sureWipe = 0; drawWins(); $('statsD').showModal(); }; $('bStatsX').onclick = () => $('statsD').close();
 $('bWipe').onclick = () => { if (Date.now() - sureWipe > 4000) { sureWipe = Date.now(); $('bWipe').textContent = L('wipe2'); return; } sureWipe = 0; store('k-stats', { ...structuredClone(EMPTY), lastR: stats().lastR }, localStorage); drawWins(); };
 
+/* ---------- people watching ----------
+   Anyone who opens a running table watches it: they get only what everyone may see, never a hidden card. They take a seat
+   when the next round is dealt, unless they choose to just watch (w in their presence). Every page works the list out itself. */
+let just = false, specKey = '', specN = 0;
+const isFull = () => V.ps.filter(p => p.bot || !p.gone).length >= seatsFor(V.o.cards);
+function specs() {
+  if (!rm || !V || solo) return []; const seen = new Set(V.ps.map(p => p.id)), out = []; if (ME < 0 && !G) { out.push({ id: CID, name: me.name, av: me.av, w: just, me: true }); seen.add(CID); }
+  for (const p of live()) { const x = p.presence, id = x.id.slice(0, 12); if (seen.has(id) || x.st || kicked.has(id)) continue; seen.add(id); out.push({ id, name: clean(x.name), av: Math.min(7, Math.max(0, x.av | 0)), w: !!x.w }); }
+  return out;
+}
+function drawSpecs() {
+  const l = specs(), key = lang + mode + JSON.stringify(l) + (V ? isFull() : ''); if (key === specKey) return; specKey = key; const old = new Set([...$('specA').children].map(e => e.dataset.id));
+  $('specs').hidden = !l.length; $('specs').setAttribute('aria-label', L('nwatch', l.length)); $('specN').textContent = l.length;
+  $('specA').innerHTML = l.slice(0, 3).map(s => `<i data-id="${esc(s.id)}" class="${old.has(s.id) ? '' : 'new'}">${av(s.av)}</i>`).join('') + (l.length > 3 ? `<em>+${l.length - 3}</em>` : '');
+  $('specT').textContent = L('nwatch', l.length); $('specL').innerHTML = l.map(s => `<li>${av(s.av)}<b>${esc(s.me ? L('you2') : s.name)}</b><span>${L(s.w ? 'swatch' : isFull() ? 'sfull' : 'sjoin')}</span></li>`).join('');
+  $('wspec').hidden = !l.length; $('wspec').textContent = l.length ? L('watching', l.map(s => s.me ? L('you2') : s.name).join(', ')) : ''; if (!l.length && $('specD').open) $('specD').close();
+  if (G && l.length !== specN) { specN = l.length; announce(); }
+}
+function setJust(v) { just = v; store('k-just', v ? code : null); rm?.presence({ w: v || null }).catch(() => {}); if (mode === 'wait') drawWait(); else { $('btns').dataset.k = ''; refresh(); } drawSpecs(); }
+$('specs').onclick = () => $('specD').showModal(); $('specX').onclick = () => $('specD').close(); $('bSeat').onclick = () => setJust(!just);
+
 /* ---------- waiting room ---------- */
 function drawWait() {
   const host = !!G; $('tcode').textContent = solo ? L('practice') : code; $('clab').hidden = $('bCopy').hidden = solo; const el = $('seats');
@@ -619,7 +640,7 @@ function drawWait() {
   $('r_open').checked = V.o.open !== false; $('r_open').disabled = !host; $('openrow').hidden = solo;
   for (const k of RULES) { const e = $('r_' + k); e.checked = V.o[k] !== false; e.disabled = !host || (k !== 'snap' && k !== 'tie' && !V.o.snap) || (k === 'give' && V.o.other === false); }
   $('bStart').hidden = $('bBot').hidden = !host; $('bStart').disabled = V.ps.length < 2; $('bBot').disabled = V.ps.length >= seatsFor(V.o.cards);
-  $('whint').textContent = host ? (V.ps.length < 2 ? L('need2') : '') : L(ME < 0 ? 'full' : 'waithost2');
+  $('whint').textContent = host ? (V.ps.length < 2 ? L('need2') : '') : L(ME < 0 ? (just ? 'watchJust' : 'full') : 'waithost2'); $('bSeat').hidden = host; $('bSeat').textContent = L(just ? 'takeseat' : 'justwatch'); drawSpecs();
 }
 
 /* ---------- tutorial: a real game with a fixed deck, one allowed move at a time ---------- */
@@ -640,7 +661,7 @@ function tutNext() { const s = STEPS[tut.i]; if (++tut.c >= (s.n || 1)) { tut.i+
 const tutSlot = (q, s) => STEPS[V.tut]?.at?.some(([a, b]) => a === q && b === s);
 
 /* ---------- running the game (host, or practice) ---------- */
-const BN = ['Bimo', 'Sari', 'Jaka', 'Wulan', 'Tono', 'Laras', 'Gilang', 'Intan'];
+const BN = ['Bimo', 'Sari', 'Jaka', 'Wulan', 'Tono', 'Laras', 'Gilang', 'Intan', 'zaewrawr'];
 const NEXT_MS = 21000;      // a finished round moves on by itself
 let againAt = 0, giveAt = 0, phaseAt = 0, botAt = 0, seenStamp = -1, snapSeen = -1, snapPlan = [], kicked = new Set(), lastN = {}, away = {};
 function addBot() { const used = new Set(G.ps.map(p => p.name)), n = BN.filter(x => !used.has(x)), as = [...AN.keys()].filter(i => !G.ps.some(p => p.av === i)); G.add('bot' + rid(5), n[Math.floor(Math.random() * n.length)], as[Math.floor(Math.random() * as.length)] ?? 0, true); }
@@ -715,7 +736,8 @@ function hostPeers(seat) {      // read what the players' pages say
     const x = p.presence, id = x.id.slice(0, 12); if (id === CID || here[id] || kicked.has(id)) continue; here[id] = 1; delete away[id];
     if (typeof x.pub === 'string' && pubs[id] !== x.pub) { pubs[id] = x.pub; ch = true; }
     let i = G.idx(id);
-    if (i < 0 && (G.phase === 'lobby' || seat) && !x.st) { if (G.add(id, clean(x.name), Math.min(7, Math.max(0, x.av | 0)))) { ch = true; i = G.idx(id); } }
+    if (i >= 0 && x.w && G.phase === 'lobby') { G.remove(id); ch = true; i = -1; }
+    if (i < 0 && !x.w && (G.phase === 'lobby' || seat) && !x.st) { if (G.add(id, clean(x.name), Math.min(7, Math.max(0, x.av | 0)))) { ch = true; i = G.idx(id); } }
     if (i >= 0) { if (G.ps[i].gone) { G.ps[i].gone = false; ch = true; } for (const a of Array.isArray(x.acts) ? x.acts : []) if (a && a.n > (lastN[id] || 0)) { lastN[id] = a.n; G.act(id, a); ch = true; } }
   }
   for (const p of G.ps.slice()) if (!p.bot && p.id !== CID && !here[p.id]) { away[p.id] ||= Date.now(); if (Date.now() - away[p.id] > (G.phase === 'lobby' ? 4000 : 9000)) { if (G.phase === 'lobby') { G.remove(p.id); ch = true; } else if (!p.gone) { p.gone = true; ch = true; } } }
@@ -725,6 +747,7 @@ function act(a) { acts.push({ ...a, n: actN = Math.max(actN + 1, Date.now()) });
 function onRoom() {
   for (const p of live()) { const e = p.presence.em, id = p.presence.id; if (e && V && emN[id] !== e.n) { const f = emN[id] === undefined && Date.now() - joinAt < 3000; emN[id] = e.n; const q = V.ps.findIndex(x => x.id === id); if (!f && q >= 0 && L('em')[e.i]) pop(q, L('em')[e.i]); } }
   for (const p of live()) chatIn('table', p);
+  drawSpecs();
   if (G) { const o = hostPeer(), t = o?.presence.st.tm || 0; if (o && !o.presence.st.closed && (t > term || (t === term && o.presence.id < CID))) stepDown(); else { if (hostPeers()) { changed(); announce(); } return; } }
   const h = hostPeer(); if (!h) return; const x = h.presence, k = JSON.stringify([x.st, x.s?.[CID]]);
   if (x.st.closed) return quit(L('closed'));
@@ -744,7 +767,7 @@ async function enter(c) {
   rm.onPeers(onRoom, e => { console.warn(e.code); if (rm) toast(L('dropped')); });
   try { location.hash = 'table-' + c.toLowerCase(); } catch {}
 }
-function announce() { room?.presence({ name: me.name, av: me.av, tb: G && !solo && G.o.open !== false ? { c: code, k: G.ps.length, m: seatsFor(G.o.cards), s: G.phase === 'lobby' ? 0 : 1 } : null }).catch(() => {}); }
+function announce() { room?.presence({ name: me.name, av: me.av, tb: G && !solo && G.o.open !== false ? { c: code, k: G.ps.length, m: seatsFor(G.o.cards), s: G.phase === 'lobby' ? 0 : 1, w: specN } : null }).catch(() => {}); }
 const errMsg = e => e?.code === 'not_permitted' || e?.code === 'not_granted' ? L('noacc') : L('noreach');
 async function create() {
   if (!who() || !room) return room ? 0 : toast(L('notyet'));
@@ -756,7 +779,7 @@ function host0(s) { solo = s; const o = store('k-opts', undefined, localStorage)
 async function join(c) {
   if (!who()) return; c = c.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) return toast(L('four'));
   if (!room) return toast(L('notyet'));
-  solo = false; G = null; V = null; try { await enter(c); await keyReady; await rm.presence({ id: CID, name: me.name, av: me.av, pub: PUB, acts: [] }); store('k-seat', c); toast(L('joining', c)); onRoom(); } catch (e) { rm = null; toast(errMsg(e)); }
+  solo = false; G = null; V = null; just = store('k-just') === c; try { await enter(c); await keyReady; await rm.presence({ w: just || null, id: CID, name: me.name, av: me.av, pub: PUB, acts: [] }); store('k-seat', c); toast(L('joining', c)); onRoom(); } catch (e) { rm = null; toast(errMsg(e)); }
 }
 async function quit(msg) {
   const r = rm, g = G, passOn = !!g && !!r && !!heir(); rm = null; vault = null; G = null; tut = null; save(); store('k-seat', null); show('home'); solo = false; $('toast').hidden = true; if (msg) toast(msg); try { history.replaceState(null, '', '#'); } catch {}
@@ -771,7 +794,7 @@ function drawTables() {
   if (mode === 'home') drawChat();
   const ps = room.peers().filter(p => p.kind !== 'agent'), ts = ps.filter(p => !p.sameTab && typeof p.presence?.tb?.c === 'string' && /^[A-Z]{4}$/.test(p.presence.tb.c)), n = ps.length;
   $('net').textContent = L('here', n) + L(ts.length ? 'opent' : 'noopen');
-  const h = ts.map(p => { const t = p.presence.tb, full = t.k >= (t.m | 0); return `<button data-c="${t.c}" ${full && !t.s ? 'disabled' : ''}>${av(p.presence.av | 0)}<span>${esc(L('tableof', clean(p.presence.name)))}</span><em>${t.s ? L('playing') : L('of', t.k | 0, t.m | 0)}</em></button>`; }).join(''); if (h !== tblKey) { tblKey = h; $('tables').innerHTML = h; }
+  const h = ts.map(p => { const t = p.presence.tb, full = t.k >= (t.m | 0); return `<button data-c="${t.c}" ${full && !t.s ? 'disabled' : ''}>${av(p.presence.av | 0)}<span>${esc(L('tableof', clean(p.presence.name)))}</span><em>${t.s ? `<svg viewBox="0 0 24 24"><use href="#eye"/></svg>${L('towatch', Math.min(99, t.w | 0))}` : L('of', t.k | 0, t.m | 0)}</em></button>`; }).join(''); if (h !== tblKey) { tblKey = h; $('tables').innerHTML = h; }
 }
 
 /* ---------- chat ----------
@@ -856,7 +879,16 @@ setLang(lang, true);
 
 /* title picture: an animal peeking over a fan of cards that turn over now and then */
 $('fan').innerHTML = av(me.av); const fan = [0, 25, 35, 6].map((c, i) => { const e = mk(c, false); e.style.rotate = (i - 1.5) * 17 + 'deg'; e.style.animationDelay = -i * 1.1 + 's'; $('fan').append(e); return e; });
-let fi = 1; fan[1].classList.add('up'); setInterval(() => { if (mode !== 'home' || RM.matches || document.hidden) return; fan[fi].classList.remove('up'); fi = (fi + 1 + Math.floor(Math.random() * 3)) % 4; const e = fan[fi]; setC(e, Math.floor(Math.random() * 52), true); }, 2300);
+/* five quick taps on the title picture: a thank-you */
+let taps = 0, tapAt = 0, loveT = 0;
+$('fan').onclick = () => {
+  const now = Date.now(); taps = now - tapAt < 1500 ? taps + 1 : 1; tapAt = now; if (taps < 5 || loveT) { if (!RM.matches && !loveT) $('fan').querySelector('.av').animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], 180); return; }
+  taps = 0; const n = $('love'); n.textContent = L('love'); n.hidden = false; fan.forEach((e, i) => setTimeout(() => setC(e, 13 + [0, 12, 11, 9][i], true), i * 90)); S.win?.();
+  if (!RM.matches) { n.animate([{ opacity: 0, scale: .5 }, { opacity: 1, scale: 1 }], { duration: 450, easing: 'cubic-bezier(.3,1.7,.5,1)' });
+    for (let i = 0; i < 16; i++) { const h = document.createElement('div'), z = 16 + Math.random() * 22, x = (Math.random() - .5) * 300; h.className = 'hrt'; h.innerHTML = `<svg viewBox="0 0 24 24" width="${z}" height="${z}"><use href="#s1"/></svg>`; $('fan').append(h); h.animate([{ transform: `translate(${x * .3}px,0) scale(0)`, opacity: 1 }, { transform: `translate(${x * .8}px,-110px) scale(1)`, opacity: 1, offset: .5 }, { transform: `translate(${x}px,-230px) rotate(${x / 8}deg) scale(.8)`, opacity: 0 }], { duration: 2200 + Math.random() * 1200, delay: i * 90, easing: 'ease-out', fill: 'both' }).onfinish = () => h.remove(); } }
+  loveT = setTimeout(() => { loveT = 0; n.hidden = true; fan.forEach((e, i) => { if (i !== fi) e.classList.remove('up'); }); }, 6000);
+};
+let fi = 1; fan[1].classList.add('up'); setInterval(() => { if (loveT || mode !== 'home' || RM.matches || document.hidden) return; fan[fi].classList.remove('up'); fi = (fi + 1 + Math.floor(Math.random() * 3)) % 4; const e = fan[fi]; setC(e, Math.floor(Math.random() * 52), true); }, 2300);
 
 /* ---------- start ---------- */
 {

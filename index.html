@@ -5,7 +5,7 @@
 <meta name="description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
 <meta property="og:title" content="Kobul card game">
 <meta property="og:description" content="Kobul is an online memory card game. Play with friends or bots, in English or Indonesian.">
-<meta name="kobul-version" content="cfe24f820cff">
+<meta name="kobul-version" content="8874b39a5a58">
 <meta name="theme-color" content="#0b3640">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='8' fill='%23e8412a' stroke='%23ffd9b8' stroke-width='4'/%3E%3Cpath d='M20 38c-6 0-6-9 1-9 0-9 13-10 15-3 3-6 14-3 12 4 6 0 6 8 0 8Z' fill='%23ffd9b8'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.look=JSON.parse(localStorage.getItem("k-look"))||"dawn"}catch{document.documentElement.dataset.look="dawn"}</script>
@@ -69,7 +69,7 @@ h1,h2{font-family:var(--head);font-weight:400;line-height:1.05;margin:0}
 </svg>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="s0" viewBox="0 0 24 24"><path d="M12 1C9 6 2 9 2 15a5 5 0 0 0 8.500 3.500C10.300 20.500 9.500 22 8 23h8c-1.500-1-2.300-2.500-2.500-4.500A5 5 0 0 0 22 15C22 9 15 6 12 1Z"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="s0" viewBox="0 0 24 24"><path d="M12 1C9 6 2 9 2 15a5 5 0 0 0 8.500 3.500C10.300 20.500 9.500 22 8 23h8c-1.500-1-2.300-2.500-2.500-4.500A5 5 0 0 0 22 15C22 9 15 6 12 1Z"/></symbol>
 <symbol id="s1" viewBox="0 0 24 24"><path d="M12 22C5 16 1.500 12.500 1.500 8A5.500 5.500 0 0 1 12 5.500 5.500 5.500 0 0 1 22.500 8C22.500 12.500 19 16 12 22Z"/></symbol>
 <symbol id="s2" viewBox="0 0 24 24"><path d="M12 1C14.500 5.500 17.500 9 21 12 17.500 15 14.500 18.500 12 23 9.500 18.500 6.500 15 3 12 6.500 9 9.500 5.500 12 1Z"/></symbol>
 <symbol id="s3" viewBox="0 0 24 24"><path d="M12 1a5 5 0 0 0-4.300 7.600A5 5 0 1 0 10.500 17C10.300 20 9.500 22 8 23h8c-1.500-1-2.300-3-2.500-6a5 5 0 1 0 2.800-8.400A5 5 0 0 0 12 1Z"/></symbol>
@@ -135,7 +135,7 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 @media(max-width:760px){#home{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}#fan{height:190px}.hero h1{font-size:68px}.hero p{font-size:16px}}
 </style>
 <main id="home">
-<section class="hero"><h1>Kobul</h1><p data-i="tag"></p><div id="fan"></div></section>
+<section class="hero"><h1>Kobul</h1><p data-i="tag"></p><div id="fan"></div><p id="love" role="status" hidden></p></section>
 <section class="panel">
 <label for="name" data-i="yname">Your name</label><input id="name" maxlength="14" autocomplete="off" data-p="yph">
 <div id="avs" role="group" aria-label="Choose your animal"></div>
@@ -177,7 +177,7 @@ input,select{width:100%;min-height:48px;border:2px solid #c3d5d0;border-radius:1
 <label><span data-i="until"></span><select id="oTarget"><option value="0" data-i="one">One round</option><option value="50" data-i="p50">50 points</option><option value="100" data-i="p100">100 points</option><option value="200" data-i="p200">200 points</option></select></label>
 <label><span data-i="timer"></span><select id="oTime"><option value="30" data-i="s30">30 seconds</option><option value="60" data-i="s60">60 seconds</option><option value="0" data-i="s0">No timer</option></select></label>
 <label><span data-i="botlvl"></span><select id="oBot"><option value="1" data-i="b1"></option><option value="2" data-i="b2"></option><option value="3" data-i="b3"></option></select></label></div>
-<div class="acts"><button class="btn" id="bStart" data-i="deal">Deal the cards</button><button class="btn alt" id="bBot" data-i="addbot">Add a bot</button><p id="whint"></p></div>
+<div class="acts"><button class="btn" id="bStart" data-i="deal">Deal the cards</button><button class="btn alt" id="bBot" data-i="addbot">Add a bot</button><p id="whint"></p><button class="btn alt" id="bSeat" hidden></button></div><p id="wspec" hidden></p>
 <h3 class="hrh" data-i="house"></h3><div class="hr"><label class="sw"><input type="checkbox" id="r_snap" role="switch"><i></i><span><b data-i="r_snap"></b><small data-i="d_snap"></small></span></label><label class="sw"><input type="checkbox" id="r_dbl" role="switch"><i></i><span><b data-i="r_dbl"></b><small data-i="d_dbl"></small></span></label><label class="sw"><input type="checkbox" id="r_other" role="switch"><i></i><span><b data-i="r_other"></b><small data-i="d_other"></small></span></label><label class="sw"><input type="checkbox" id="r_give" role="switch"><i></i><span><b data-i="r_give"></b><small data-i="d_give"></small></span></label><label class="sw"><input type="checkbox" id="r_tie" role="switch"><i></i><span><b data-i="r_tie"></b><small data-i="d_tie"></small></span></label></div>
 </div></main>
 
@@ -272,7 +272,7 @@ body.play{background:#0b3640}
 </style>
 <main id="game" hidden><div id="spot"></div>
 <section id="opp" aria-label="Other players"></section>
-<section id="mid" aria-label="Table">
+<section id="mid" aria-label="Table"><button id="specs" hidden><span><svg viewBox="0 0 24 24"><use href="#eye"/></svg><b id="specN"></b></span><span id="specA"></span></button>
 <button class="pile" id="deck"></button><button class="pile" id="held" tabindex="-1" aria-label="Drawn card"></button><button class="pile" id="disc"></button></section>
 <section id="say"><div id="prog" hidden><i></i></div><p id="msg" role="status"></p><p id="last"></p><div id="btns"></div></section>
 <section id="mine" aria-label="Your hand"><button class="btn" id="bKob">Kobul!</button><div id="emo"></div></section>
@@ -321,7 +321,13 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 #openrow{margin:0 0 18px}#res h3{margin:22px 0 8px;font-size:17px}
 .aws{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.aws div{display:flex;align-items:center;gap:10px;background:var(--mist);border-radius:14px;padding:9px 12px;line-height:1.2;animation:row .45s cubic-bezier(.2,1.3,.4,1) backwards}.aws .av{width:40px;flex:none}.aws small{display:block;font-size:13px}.aws b{display:block;font-size:20px;margin:1px 0}
 .sts{overflow-x:auto;border-radius:14px;background:var(--mist)}.sts table{border-collapse:collapse;width:100%;font-size:14px}.sts th,.sts td{padding:8px 10px;text-align:center;white-space:nowrap}.sts tbody th{text-align:left;font-weight:600;position:sticky;left:0;background:var(--mist)}.sts td{font-weight:800}.sts tbody tr{border-top:1px solid #0000000f}.sts thead .av{width:28px;margin:0 auto 2px}.sts thead th{font-weight:600;max-width:90px;overflow:hidden;text-overflow:ellipsis}
-#counted{font-size:13px;opacity:.75;text-align:center;margin:4px 0 0}#totals{font-weight:700;text-align:center;margin:14px 0 0;font-variant-numeric:tabular-nums}#picimg{display:block;width:100%;height:auto;border-radius:16px;margin:12px 0}#picimg:not([src]){display:none}.pact{position:sticky;bottom:-22px;background:inherit;padding:10px 0 14px;margin-bottom:-10px}.ana{margin:0;padding:14px 16px 14px 34px;background:var(--mist);border-radius:14px;display:grid;gap:7px;font-size:15px;line-height:1.35}.ana li{display:list-item!important;background:none!important;padding:0!important;border-radius:0!important;animation:none!important}#res .ana{list-style:disc}
+#counted{font-size:13px;opacity:.75;text-align:center;margin:4px 0 0}#totals{font-weight:700;text-align:center;margin:14px 0 0;font-variant-numeric:tabular-nums}#specs{position:absolute;left:0;top:50%;translate:0 -50%;z-index:5;min-width:46px;border:0;border-radius:23px;background:#04161bb8;color:#fff;padding:7px 5px 8px;display:grid;justify-items:center;gap:6px;box-shadow:inset 0 0 0 1.5px #ffffff30}#specs[hidden]{display:none}
+#specs:hover{background:#04161be6}#specs span{display:flex;align-items:center;gap:3px;font-size:15px}#specs svg:not(.av){width:19px;height:19px}#specs use,#tables em svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#specA{flex-direction:column}#specs #specA{gap:0}#specA i{display:block;width:32px;height:32px}#specA i+i{margin-top:-6px}#specA .av{width:32px;height:32px}#specA .new{animation:badge .45s cubic-bezier(.3,1.7,.5,1)}#specA em{font:800 13px/1.5 Figtree,sans-serif}
+#specL{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}#specL li{display:flex;align-items:center;gap:10px;background:var(--mist);border-radius:14px;padding:6px 14px 6px 8px}#specL .av{width:40px;height:40px;flex:none}#specL b{flex:1;overflow-wrap:anywhere}#specL span{font-size:14px;text-align:right}.spn{font-size:14px}#wspec{margin:10px 0 0;font-weight:600;font-size:15px;text-align:center}#tables em svg{width:18px;height:18px;vertical-align:-4px;margin-right:5px}
+#game.watcher #emo{display:none}
+@media(max-width:620px){#opp.n6{--per:3;--hh:15vh}#game.watcher #opp:is(.n4,.n5){--hh:15vh}#game.watcher #opp.n3{--per:2;--hh:15vh}}@media(max-width:620px) and (max-height:740px){#game:not(.watcher) #opp:is(.n4,.n5){--hh:9.300vh}#opp:is(.n4,.n5)~#mine{--hh:20vh}#opp:is(.n4,.n5)~#say{min-height:80px}}
+.hero{position:relative}.hero #love{position:absolute;left:50%;bottom:8px;translate:-50% 0;z-index:6;width:max-content;max-width:94%;margin:0;padding:12px 20px;border-radius:20px;background:#fff;color:#8f1238;font-weight:800;font-size:18px;line-height:1.3;text-align:center;box-shadow:0 10px 30px #0004}.hero #love[hidden]{display:none}.hrt{position:absolute;left:50%;bottom:60px;color:#e5243b;pointer-events:none;z-index:5}.hrt svg{display:block;fill:#e5243b}#fan{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#picimg{display:block;width:100%;height:auto;border-radius:16px;margin:12px 0}#picimg:not([src]){display:none}.pact{position:sticky;bottom:-22px;background:inherit;padding:10px 0 14px;margin-bottom:-10px}.ana{margin:0;padding:14px 16px 14px 34px;background:var(--mist);border-radius:14px;display:grid;gap:7px;font-size:15px;line-height:1.35}.ana li{display:list-item!important;background:none!important;padding:0!important;border-radius:0!important;animation:none!important}#res .ana{list-style:disc}
 .sqs{display:flex;gap:8px;margin:0 0 14px}.sqs span{flex:1;border-radius:12px;padding:12px 4px;text-align:center;font-weight:800;color:#10262b}.q0{background:#8fd694}.q1{background:#ffd667}.q2{background:#ff9c8a}
 .mini{display:block;width:44px;aspect-ratio:5/7;border-radius:6px;border:2.5px solid #fff;background:var(--back) center/100% 100%;box-shadow:0 2px 6px #0004;flex:none}
 .unl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;background:var(--sun);border-radius:16px;padding:12px 14px;margin-bottom:14px}.unl b{display:block;line-height:1.25}.lnk{border:0;background:none;padding:4px 0;min-height:32px;font-weight:800;color:var(--redd);text-decoration:underline}
@@ -350,6 +356,7 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 <section id="chat" hidden><header><h2 id="chatT"></h2><button class="ic" id="bChatX"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></header><div id="log" role="log"></div>
 <form id="fChat"><input id="say1" maxlength="120" autocomplete="off" enterkeyhint="send"><button class="btn" data-i="sendmsg"></button></form></section>
 <div id="toast" role="alert" hidden></div>
+<dialog id="specD"><h2 id="specT"></h2><ul id="specL"></ul><p class="spn" data-i="spnote"></p><div class="acts"><button class="btn" id="specX" data-i="done"></button></div></dialog>
 <dialog id="picD"><h2 data-i="sharepic"></h2><p id="picmsg" role="status"></p><img id="picimg" alt=""><div class="acts pact"><button class="btn" id="bPicS" data-i="picshare"></button><button class="btn alt" id="bPicD" data-i="picsave"></button><button class="btn alt" id="bPicX" data-i="done"></button></div></dialog>
 <dialog id="dailyD"><h2 data-i="daily"></h2><div id="dbody"></div><p data-i="dNote" class="note"></p><div class="acts" style="margin-top:16px"><button class="btn" id="bDshare" data-i="sharebtn"></button><button class="btn alt" id="bDX" data-i="done"></button></div></dialog>
 <dialog id="statsD"><h2 data-i="wTitle"></h2><div id="sbody"></div><p data-i="wNote" class="note"></p><div class="acts" style="margin-top:16px"><button class="btn" id="bStatsX" data-i="done"></button><button class="btn alt" id="bWipe"></button></div></dialog>
@@ -360,9 +367,9 @@ dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-betwe
 <script src="mqtt.min.js?v=c73b6ade"></script>
 <script src="net.js?v=44a20f2f"></script>
 <script src="engine.js?v=a1c79876"></script>
-<script src="lang.js?v=d7ae3072"></script>
+<script src="lang.js?v=e6ff6112"></script>
 <script src="share.js?v=864298fe"></script>
 <script src="visits.js?v=9125b670"></script>
 <script>document.getElementById("counted").hidden = !window.KOBUL_COUNTED</script>
-<script src="app.js?v=c029251d"></script>
+<script src="app.js?v=d64a8379"></script>
 </body></html>

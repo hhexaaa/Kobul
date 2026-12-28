@@ -26,6 +26,7 @@ Free, in the browser, on phone or computer. No account and nothing to install.
 - **Awards and match statistics,** such as your fastest snap in milliseconds.
 - **The game goes on if the host leaves.** Another player takes over with the same cards and scores.
 - **A picture to share** after each match, with everyone's final cards, the scores round by round, a short analysis, a quick explanation of the game for newcomers, and a code to scan to play.
+- **Watch a running match** from the lobby or an invite link. Watchers see only what everyone sees, show up in a small strip on the left, and can join the next round or just keep watching.
 - **Private tables** that only people with the link or code can find.
 - **An automatic recap** that acts out the best moments of each round and match in a small window at the side.
 - **One-tap rematch** that keeps the whole group together.
