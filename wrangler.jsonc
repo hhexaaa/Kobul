@@ -1,6 +1,7 @@
+// Settings for Kobul's own message server on Cloudflare. The website itself is on GitHub Pages; only server/src runs here.
 {
-  "name": "kobul-server",
-  "main": "src/index.js",
+  "name": "kobul",
+  "main": "server/src/index.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
   // each table is one small object that lives only while people are connected
