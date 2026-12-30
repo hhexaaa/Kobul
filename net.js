@@ -1,14 +1,26 @@
 /* Online connection for the stand-alone website. Gives app.js the same "room" it has inside Claude:
    each open page shares one small state object, relayed by public message servers. Two servers are used at once,
    so the game carries on if one is down. Cards only one player may see are already encrypted by app.js.
-   To use your own MQTT server, change SERVERS. */
+   Kobul's own server (the server folder) is used first when SERVER is filled in; it is close to the players and much quicker.
+   The public servers stay connected as a backup, and whichever copy of a message comes first counts. */
 {
 const SERVERS = window.KOBUL_SERVERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const SERVER = window.KOBUL_SERVER ?? '';                 // the address of our own server, such as wss://kobul-server.NAME.workers.dev; empty means public servers only
 const ROOT = 'kobul-cards-k7w3q9/v1/', ME = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
 const BEAT = 3000, GONE = 14000, GONE_HIDDEN = 100000, LIMIT = 14000;
 const rooms = new Map(); let seq = Date.now(), links = [];
-const up = () => links.some(c => c.connected);
-const say = (topic, o) => { const s = JSON.stringify(o); for (const c of links) if (c.connected) c.publish(topic, s, { qos: 0 }); };
+/* one line to our own server for one room; it reconnects by itself, slower each time it fails */
+function makeLine(name) {
+  let ws = null, tries = 0, t = 0, over = false; const l = { onopen: null, ontext: null, ok: () => ws?.readyState === 1, send(s) { if (ws?.readyState === 1 && ws.bufferedAmount < 262144) ws.send(s); }, end() { over = true; clearTimeout(t); setTimeout(() => ws?.close(), 200); }, now() { if (!over && !l.ok() && ws?.readyState !== 0) { clearTimeout(t); tries = 0; dial(); } } };
+  function dial() {
+    if (over) return; const w = ws = new WebSocket(SERVER + '/r/' + encodeURIComponent(name) + '?id=' + ME), slow = setTimeout(() => w.close(), 9000);
+    w.onopen = () => { clearTimeout(slow); tries = 0; lines.add(l); l.onopen?.(); }; w.onmessage = e => typeof e.data === 'string' && l.ontext?.(e.data.slice(0, 16), e.data.slice(16));
+    w.onclose = () => { clearTimeout(slow); if (ws !== w) return; lines.delete(l); if (!over) t = setTimeout(dial, Math.min(30000, 1000 * 2 ** tries++) * (.7 + Math.random() * .6)); };
+  }
+  dial(); return l;
+}
+const lines = new Set(); let first = null;
+const up = () => lines.size > 0 || links.some(c => c.connected);
 /* Straight lines between the players at one table (WebRTC). Much quicker than the message servers, which are used to
    introduce the players and stay in use as a backup: whichever copy of a message comes first counts. */
 const ICE = window.KOBUL_ICE || [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
@@ -38,17 +50,18 @@ function makeDirect(signal, got, opened, here) {
 }
 function makeRoom(name) {
   const base = ROOT + name + '/', others = new Map(), fns = new Set(); let mine = {}, list = [], sendT = 0, tellT = 0, last = 0, echo = 0;
-  const direct = name === 'lobby' || !window.RTCPeerConnection ? null : makeDirect((to, sig) => say(base + ME, { q: ++seq, to, sig }), (peer, text) => r._in(peer, text), () => push(), p => others.has(p)), heard = new Set();
+  const line = !SERVER ? null : name === 'lobby' && first ? first : makeLine(name), out = o => { const m = JSON.stringify(o); line?.send(m); for (const c of links) if (c.connected) c.publish(base + ME, m, { qos: 0 }); };
+  const direct = name === 'lobby' || !window.RTCPeerConnection ? null : makeDirect((to, sig) => out({ q: ++seq, to, sig }), (peer, text) => r._in(peer, text), () => push(), p => others.has(p)), heard = new Set();
   const self = () => ({ peer: ME, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: mine, updatedAt: 0 });
   const tell = () => { list = [self(), ...[...others.values()].map(o => o.p)]; if (!tellT) tellT = setTimeout(() => { tellT = 0; fns.forEach(f => { try { f({ peers: list, joined: [], left: [], updated: [] }); } catch (e) { console.error(e); } }); }, 0); };
-  const push = () => { clearTimeout(sendT); sendT = 0; last = Date.now(); const m = { q: ++seq, h: document.hidden ? 1 : 0, d: mine }; direct?.send(JSON.stringify(m)); say(base + ME, m); };
+  const push = () => { clearTimeout(sendT); sendT = 0; last = Date.now(); const m = { q: ++seq, h: document.hidden ? 1 : 0, d: mine }; direct?.send(JSON.stringify(m)); out(m); };
   const soon = ms => { if (!sendT) sendT = setTimeout(push, ms); };
   const r = {
     name, presence(p) { mine = { ...mine }; for (const k in p) p[k] === null ? delete mine[k] : mine[k] = JSON.parse(JSON.stringify(p[k])); tell(); soon(name === 'lobby' ? 60 : 5); return Promise.resolve(); },
     peers: () => list, onPeers(f) { fns.add(f); tell(); return () => fns.delete(f); }, connected: up,
-    leave() { direct?.end(); say(base + ME, { q: ++seq, bye: 1 }); clearTimeout(sendT); clearInterval(r._t); fns.clear(); links.forEach(c => c.unsubscribe(base + '+')); rooms.delete(name); return Promise.resolve(); },
+    leave() { direct?.end(); out({ q: ++seq, bye: 1 }); line?.end(); clearTimeout(sendT); clearInterval(r._t); fns.clear(); links.forEach(c => c.unsubscribe(base + '+')); rooms.delete(name); return Promise.resolve(); },
     heard: p => others.has(p) ? Date.now() - others.get(p).at : 1e9, linked: () => Date.now() - echo < 7000,      // our own words coming back prove that we are still online
-    direct: () => direct?.count() || 0, _base: base, _push: push, _bye: () => say(base + ME, { q: ++seq, bye: 1 }),
+    direct: () => direct?.count() || 0, _base: base, _push: push, _bye: () => out({ q: ++seq, bye: 1 }), _line: line,
     _in(peer, text) {
       if (peer === ME) { echo = Date.now(); return; } if (text.length > LIMIT || (!others.has(peer) && others.size > 250)) return; let m; try { m = JSON.parse(text); } catch { return; }
       if (!m || typeof m.q !== 'number') return; if (m.sig) { const k = peer + m.q; if (m.to === ME && !heard.has(k)) { heard.add(k); direct?.sig(peer, m.sig); } return; } const o = others.get(peer); if (o && m.q <= o.q) return;      // the second server's copy, or late
@@ -58,15 +71,17 @@ function makeRoom(name) {
     }
   };
   r._t = setInterval(() => { const n = Date.now(); if (n - last > BEAT) push(); let ch = false; if (up()) for (const [k, o] of others) if (n - o.at > (o.h ? GONE_HIDDEN : GONE)) { others.delete(k); direct?.drop(k); ch = true; } if (ch) tell(); }, 1000);
+  if (line) { line.onopen = push; line.ontext = (p, t) => r._in(p, t); }
   rooms.set(name, r); links.forEach(c => c.connected && c.subscribe(base + '+')); push(); tell(); return r;
 }
 let lobby = null; const opened = new Promise(ok => {
-  const lib = window.mqtt; if (!lib) return ok(false); setTimeout(() => ok(up()), 15000);
+  if (SERVER) { first = makeLine('lobby'); first.onopen = () => ok(true); }
+  const lib = window.mqtt; if (!lib) { if (!SERVER) ok(false); return; } setTimeout(() => ok(up()), 15000);
   links = SERVERS.map(u => { const c = lib.connect(u, { clientId: 'kobul_' + ME + Math.random().toString(36).slice(2, 6), clean: true, keepalive: 30, reconnectPeriod: 3000, connectTimeout: 9000, resubscribe: false });
     c.on('connect', () => { for (const r of rooms.values()) { c.subscribe(r._base + '+'); r._push(); } ok(true); }); c.on('error', () => {});
     c.on('message', (t, b) => { const i = t.lastIndexOf('/'); for (const r of rooms.values()) if (t.slice(0, i + 1) === r._base) r._in(t.slice(i + 1), b.toString()); }); return c; });
 });
-addEventListener('pagehide', () => rooms.forEach(r => r._bye())); addEventListener('pageshow', e => e.persisted && rooms.forEach(r => r._push())); document.addEventListener('visibilitychange', () => rooms.forEach(r => r._push()));
+addEventListener('pagehide', () => rooms.forEach(r => r._bye())); addEventListener('pageshow', e => e.persisted && rooms.forEach(r => r._push())); document.addEventListener('visibilitychange', () => rooms.forEach(r => { if (!document.hidden) r._line?.now(); r._push(); })); addEventListener('online', () => rooms.forEach(r => r._line?.now()));
 window.KOBUL_SITE = true;
 /* Pages left open pick up a new version by themselves: checked on opening, on coming back to the tab and every
    two minutes, but it only reloads on the home screen, never in the middle of a game or while typing. */
