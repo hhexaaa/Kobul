@@ -115,7 +115,7 @@ Then open `http://localhost:8000`.
 | `lang.js` | All text in both languages |
 | `themes.css` | The themes |
 
-**How online play works:** the host's browser runs the game. Players connect directly to each other with WebRTC where their network allows it, and otherwise through two public MQTT servers. If the host leaves, the next player takes over from an encrypted copy of the game. Cards that only one player may see are encrypted for that player, but table and lobby chat are not, so don't share private details there. To use your own MQTT server, change `SERVERS` in `net.js`.
+**How online play works:** a small server on Cloudflare's free plan runs each match. It shuffles, deals, checks every move, and sends each player only the cards that player may see. If the server can't be reached, the browser of the player who made the table runs the game instead, over direct WebRTC connections and two public MQTT servers, with private cards encrypted for the player who may see them. Table and lobby chat are not encrypted, so don't share private details there. See `server/README.md` to run your own.
 
 ## Bahasa Indonesia
 
