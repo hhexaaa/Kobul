@@ -303,4 +303,4 @@ class Game {
     return any ? { c, held } : null;
   }
 }
-if (typeof module !== 'undefined') module.exports = { colsFor, Game, val, rank, powerOf };
+if (typeof module !== 'undefined') module.exports = { colsFor, seatsFor, Game, val, rank, powerOf };

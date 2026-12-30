@@ -28,6 +28,7 @@ Free, in the browser, on phone or computer. No account and nothing to install.
 - **A picture to share** after each match, with everyone's final cards, the scores round by round, a short analysis, a quick explanation of the game for newcomers, and a code to scan to play.
 - **Watch a running match** from the lobby or an invite link. Watchers see only what everyone sees, show up in a small strip on the left, and can join the next round or just keep watching. Latecomers start with the same points as last place.
 - **Fair snapping:** each player's reaction is timed on their own screen, so a slow connection doesn't lose you the snap. A ping badge shows everyone's connection.
+- **Matches run on a server,** so nobody has the host's advantage and a match goes on when its creator leaves.
 - **Private tables** that only people with the link or code can find.
 - **An automatic recap** that acts out the best moments of each round and match in a small window at the side.
 - **One-tap rematch** that keeps the whole group together.
@@ -109,7 +110,7 @@ Then open `http://localhost:8000`.
 | `app.js` | Drawing, animation, sound and tables |
 | `share.js` | The match picture |
 | `net.js` | Online connection |
-| `server/` | Optional message server for Cloudflare's free plan, for quicker online play |
+| `server/` | Runs online matches on Cloudflare's free plan |
 | `visits.js` | Anonymous count of visits and matches, without cookies, names or table codes |
 | `lang.js` | All text in both languages |
 | `themes.css` | The themes |
