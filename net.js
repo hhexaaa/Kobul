@@ -5,7 +5,7 @@
    The public servers stay connected as a backup, and whichever copy of a message comes first counts. */
 {
 const SERVERS = window.KOBUL_SERVERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-const SERVER = window.KOBUL_SERVER ?? '';   // the address of our own server, such as wss://kobul-server.NAME.workers.dev; empty means public servers only
+const SERVER = window.KOBUL_SERVER ?? 'wss://kobul.alhamaslams.workers.dev';   // the address of our own server, such as wss://kobul-server.NAME.workers.dev; empty means public servers only
 const ROOT = 'kobul-cards-k7w3q9/v1/', ME = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
 const BEAT = 3000, GONE = 14000, GONE_HIDDEN = 100000, LIMIT = 14000;
 const rooms = new Map(); let seq = Date.now(), links = [];
