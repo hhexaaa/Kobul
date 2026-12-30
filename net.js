@@ -45,7 +45,7 @@ function makeDirect(signal, got, opened, here) {
       else if (typeof s.a === 'string') { const c = cs.get(p); if (c && c.id === s.i && c.pc.signalingState === 'have-local-offer') await c.pc.setRemoteDescription({ type: 'answer', sdp: s.a }); }
     } catch (e) { console.warn('direct', e?.name); }
   }
-  return { meet, sig, drop, count: () => [...cs.values()].filter(c => c.ch?.readyState === 'open').length, end() { over = true; [...cs.keys()].forEach(drop); },
+  return { meet, sig, drop, has: p => cs.get(p)?.ch?.readyState === 'open', count: () => [...cs.values()].filter(c => c.ch?.readyState === 'open').length, end() { over = true; [...cs.keys()].forEach(drop); },
     send(t) { for (const c of cs.values()) if (c.ch?.readyState === 'open' && c.ch.bufferedAmount < 262144) try { c.ch.send(t); } catch {} } };
 }
 function makeRoom(name) {
@@ -54,19 +54,24 @@ function makeRoom(name) {
   const direct = name === 'lobby' || !window.RTCPeerConnection ? null : makeDirect((to, sig) => out({ q: ++seq, to, sig }), (peer, text) => r._in(peer, text), () => push(), p => others.has(p)), heard = new Set();
   const self = () => ({ peer: ME, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: mine, updatedAt: 0 });
   const tell = () => { list = [self(), ...[...others.values()].map(o => o.p)]; if (!tellT) tellT = setTimeout(() => { tellT = 0; fns.forEach(f => { try { f({ peers: list, joined: [], left: [], updated: [] }); } catch (e) { console.error(e); } }); }, 0); };
-  const push = () => { clearTimeout(sendT); sendT = 0; last = Date.now(); const m = { q: ++seq, h: document.hidden ? 1 : 0, d: mine }; direct?.send(JSON.stringify(m)); out(m); };
+  /* Ping without extra messages: each one says when it left (t) and, for every other player, which of their messages we got last and
+     how long we held on to it (e). The time since they sent it, minus the time it was held, is the trip there and back. */
+  const now = () => Math.round(performance.now()), clocks = name !== 'lobby';
+  const pinged = (o, m) => { const e = m.e?.[ME]; if (clocks && Number.isFinite(m.t)) { o.rt = m.t; o.ra = now(); } if (!Array.isArray(e) || !Number.isFinite(e[0]) || !Number.isFinite(e[1]) || e[0] === o.used) return; const ms = now() - e[0] - e[1]; o.used = e[0]; if (ms >= 0 && ms < 20000) { o.pings = [...(o.pings || []), ms].slice(-5); o.pat = Date.now(); } };
+  const push = () => { clearTimeout(sendT); sendT = 0; last = Date.now(); const m = { q: ++seq, h: document.hidden ? 1 : 0, d: mine }; if (clocks) { m.t = now(); m.e = {}; let n = 0; for (const [p, o] of others) if (o.ra != null && n++ < 12) m.e[p] = [o.rt, m.t - o.ra]; } direct?.send(JSON.stringify(m)); out(m); };
   const soon = ms => { if (!sendT) sendT = setTimeout(push, ms); };
   const r = {
     name, presence(p) { mine = { ...mine }; for (const k in p) p[k] === null ? delete mine[k] : mine[k] = JSON.parse(JSON.stringify(p[k])); tell(); soon(name === 'lobby' ? 60 : 5); return Promise.resolve(); },
     peers: () => list, onPeers(f) { fns.add(f); tell(); return () => fns.delete(f); }, connected: up,
     leave() { direct?.end(); out({ q: ++seq, bye: 1 }); line?.end(); clearTimeout(sendT); clearInterval(r._t); fns.clear(); links.forEach(c => c.unsubscribe(base + '+')); rooms.delete(name); return Promise.resolve(); },
     heard: p => others.has(p) ? Date.now() - others.get(p).at : 1e9, linked: () => Date.now() - echo < 7000,      // our own words coming back prove that we are still online
+    ping: p => { const o = others.get(p); return o?.pings && Date.now() - o.pat < 12000 ? Math.max(1, [...o.pings].sort((a, b) => a - b)[o.pings.length >> 1]) : null; }, isDirect: p => !!direct?.has(p),
     direct: () => direct?.count() || 0, _base: base, _push: push, _bye: () => out({ q: ++seq, bye: 1 }), _line: line,
     _in(peer, text) {
       if (peer === ME) { echo = Date.now(); return; } if (text.length > LIMIT || (!others.has(peer) && others.size > 250)) return; let m; try { m = JSON.parse(text); } catch { return; }
       if (!m || typeof m.q !== 'number') return; if (m.sig) { const k = peer + m.q; if (m.to === ME && !heard.has(k)) { heard.add(k); direct?.sig(peer, m.sig); } return; } const o = others.get(peer); if (o && m.q <= o.q) return;      // the second server's copy, or late
       if (m.bye) { if (o) { others.delete(peer); direct?.drop(peer); tell(); } return; } if (!m.d || typeof m.d !== 'object') return;
-      const same = o && o.t === JSON.stringify(m.d); others.set(peer, { q: m.q, at: Date.now(), h: !!m.h, t: same ? o.t : JSON.stringify(m.d), p: same ? o.p : { peer, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: m.d, updatedAt: Date.now() } });
+      const same = o && o.t === JSON.stringify(m.d); const fresh = { used: o?.used, pings: o?.pings, pat: o?.pat }; pinged(fresh, m); others.set(peer, { ...fresh, q: m.q, at: Date.now(), h: !!m.h, t: same ? o.t : JSON.stringify(m.d), p: same ? o.p : { peer, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: m.d, updatedAt: Date.now() } });
       if (!o) { soon(30 + Math.random() * 120); if (others.size < 8) direct?.meet(peer); } if (!same) tell();
     }
   };

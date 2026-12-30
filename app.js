@@ -82,6 +82,7 @@ function show(m) {
   if (m === 'home') { V = SEC = null; lastEv = null; line = []; freeAt = 0; dragOff(); guess = held_ = truth = null; clearTimeout(guessT); trip = 0; }
   unread = 0; queueMicrotask(() => { if (m === 'home' || m === 'wait') $('chat').hidden = true; drawChat(); });
   if (m !== 'game' && !RM.matches) $(m).animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1,.4,1)' });
+  setTimeout(drawPing, 0);
   $('where').innerHTML = m === 'home' ? '' : 'Kobul' + `<small>${esc(solo ? L(tut ? 'tutbtn' : G?.o.daily ? 'daily' : 'practice') : L('table', code))}</small>`;
 }
 let tt; function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3600); }
@@ -104,10 +105,10 @@ const top_ = () => V.disc[V.disc.length - 1];
 function send(a) {
   if (a.t !== 'snap' && a.t !== 'call') { if (busy && Date.now() < busy) return; busy = Date.now() + 1500; }
   if (tut && !tutOk(a)) { busy = 0; return dragBack(); }
-  if (G) { if (G.act(CID, a)) { if (tut) tutNext(); changed(); } else { busy = 0; dragBack(); } return; }
+  if (G) { if (a.t !== 'draw' && a.t !== 'snap') settle(); const r = a.t === 'snap' ? hostSnap(CID, a) : G.act(CID, a) ? 1 : 0; if (r === 1) { if (tut) tutNext(); changed(); } else if (!r) { busy = 0; dragBack(); } return; }
   if ((a.t === 'toss' || a.t === 'swap') && !okc(SEC?.held)) { busy = 0; return dragBack(); }      // the drawn card is still on its way
   const p = line.length ? null : predict(a); act(a);
-  if (p) { guess = { n: actN, t0: Date.now(), base: guess ? guess.base : V.n, skip: [...(guess?.skip || []), ...p.did] }; clearTimeout(guessT); guessT = setTimeout(unguess, 5000); show_(p.v, p.sec); } else sentAt = Date.now();
+  if (p) { guess = { n: actN, t0: Date.now(), base: guess ? guess.base : V.n, skip: [...(guess?.skip || []), ...p.did] }; clearTimeout(guessT); guessT = setTimeout(unguess, 5000); show_(p.v, p.sec); } else if (a.t !== 'snap') sentAt = Date.now();
 }
 /* Players who are not the host see their own move at once: this page works out what the move will look like, plays it,
    and lets the host's answer complete or correct it. Snaps wait for the host, because only it knows the card. */
@@ -139,7 +140,19 @@ function fromHost(w, sec) {
   if (guess) setTrip(Date.now() - guess.t0); else if (sentAt) setTrip(Date.now() - sentAt); sentAt = 0;
   const g = guess; guess = held_ = null; clearTimeout(guessT); truth = [w, sec]; show_(w, sec, g);
 }
-function setTrip(ms) { if (ms > 8000) return; trip = trip ? Math.round(trip * .6 + ms * .4) : ms; const e = $('where').querySelector('small'); if (e && rm && !G) e.textContent = L('table', code) + ' · ' + trip + ' ms'; }
+function setTrip(ms) { if (ms > 8000) return; trip = trip ? Math.round(trip * .6 + ms * .4) : ms; drawPing(); }
+/* the ping badge: guests see their own trip to the host and back, the host sees the slowest player */
+function pings() {
+  if (!rm || !V || solo) return []; const all = live(), host = all.find(p => p.presence.st), at = p => rm.ping ? rm.ping(p.peer) : p === host && trip ? trip : null;
+  const row = p => ({ name: V.ps.find(q => q.id === p.presence.id.slice(0, 12))?.name || clean(p.presence.name), ms: at(p), direct: !!rm.isDirect?.(p.peer) });
+  return G ? all.filter(p => V.ps.some(q => q.id === p.presence.id.slice(0, 12))).map(row) : host ? [row(host)] : [];
+}
+function drawPing() {
+  const b = $('ping'), l = pings(), ms = l.map(x => x.ms).filter(x => x != null), top = ms.length ? Math.max(...ms) : null; b.hidden = !l.length || (!rm.ping && top == null); $('bar').classList.toggle('pg', !b.hidden); const w = $('where').querySelector('small'); if (w) w.dataset.c = code; if (b.hidden) { if ($('pingD').open) $('pingD').close(); return; }
+  const q = x => x == null ? 'none' : x <= 150 ? 'good' : x <= 300 ? 'fair' : 'bad'; b.dataset.q = q(top); $('pingN').textContent = top == null ? '…' : top + ' ms'; b.setAttribute('aria-label', 'Ping: ' + (top == null ? L('pwait') : top + ' ms, ' + L('p' + q(top))));
+  if ($('pingD').open) { $('pingL').innerHTML = l.map(x => `<li data-q="${q(x.ms)}"><b>${esc(x.name)}</b><span>${x.direct ? L('pdirect') + ' · ' : ''}<strong>${x.ms == null ? '…' : x.ms + ' ms'}</strong></span></li>`).join(''); $('pingT').textContent = L(G ? 'pnoteH' : 'pnote'); }
+}
+$('ping').onclick = () => { $('pingD').showModal(); drawPing(); }; $('pingX').onclick = () => $('pingD').close(); setInterval(drawPing, 1000);
 /* What tapping a slot would do now, or nothing. Drives both the glow and the click. */
 function slotAct(q, s) {
   const p = V.ps[q]; if (!p?.h[s] && p?.h[s] !== 0 || (V.phase !== 'reveal' && !p.h[s]) || ME < 0) return;
@@ -306,7 +319,7 @@ function play(e, R, oldSec, oldV) {
     case 'toss': S.flip(); toDisc(R['h' + e.p], { flip: [mine ? 1 : 0, 1], dur: 500 }); return 520;
     case 'look': S.flip(); return 380;
     case 'bswap': { const b = e.q + ':' + e.r; S.flip(); S.flip(.25); fly(R[at], G_(b), { dest: S_(b), dur: 900, bend: 60, lift: 30 }); const sc = mine ? oldSec?.c?.[b] : null; fly(R[b], G_(at), { c: sc, flip: [okc(sc) ? 1 : 0, 0], dest: S_(at), dur: 900, bend: 60, lift: 30 }); setTimeout(() => { ring(G_(at)); ring(G_(b)); }, 900); return 1000; }
-    case 'snap': S.snap(); toDisc(R[at], { flip: [0, 1], dur: 400, ease: inn, lift: 50, quiet: 1, land: () => { burst(geo(ds)); shake($('game'), 7); } }); pop(e.p, L(e.d ? 'dbl' : 'snap') + (e.ms > 0 ? ` ${fms(e.ms)}` : '')); return 700;
+    case 'snap': S.snap(); toDisc(R[at], { flip: [0, 1], dur: 400, ease: inn, lift: 50, quiet: 1, land: () => { burst(geo(ds)); shake($('game'), 7); } }); { const lost = Array.isArray(e.l) && e.l.find(x => x[0] === ME); if (lost && lost[1] < 6e4) toast(L('snapLost', nm(e.p), lost[1])); } pop(e.p, L(e.d ? 'dbl' : 'snap') + (e.ms > 0 ? ` ${fms(e.ms)}` : '')); return 700;
     case 'give': { const b = e.q + ':' + e.r; S.flip(.1); fly(R[at], G_(b), { dest: S_(b), dur: 720, bend: 40, lift: 40, land: () => ring(G_(b)) }); return 800; }
     case 'miss': S.bad(); if (mine && R[at] && Math.hypot(R[at].x - G_(at).x, R[at].y - G_(at).y) > 20) fly(R[at], G_(at), { dest: S_(at), dur: 380, lift: 10, ease: out, land: () => shake(S_(at), 7) }); else shake(S_(at), 7); if (e.z >= 0) { const z = e.p + ':' + e.z; fly(R.deck, G_(z), { dest: S_(z), delay: 380 }); } pop(e.p, L('oops')); return 950;
     case 'call': S.call(); boom('Kobul!', mine ? L('boomMe') : L('boomO', V.ps[e.p].name)); return 1700;
@@ -667,6 +680,25 @@ let againAt = 0, giveAt = 0, phaseAt = 0, botAt = 0, seenStamp = -1, snapSeen = 
 function addBot() { const used = new Set(G.ps.map(p => p.name)), n = BN.filter(x => !used.has(x)), as = [...AN.keys()].filter(i => !G.ps.some(p => p.av === i)); G.add('bot' + rid(5), n[Math.floor(Math.random() * n.length)], as[Math.floor(Math.random() * as.length)] ?? 0, true); }
 function changed() { save(); publish(); show_(Object.assign(structuredClone(G.view()), { tut: tut?.i, hid: CID }), structuredClone(G.secret(G.idx(CID)))); }
 function save() { store('k-host', G && !tut ? { g: G, code, solo, lastN, term } : null); if (G?.o.daily && !G.res?.over) store('k-dgame', { date: G.o.daily, g: G }, localStorage); }
+/* Fair snapping. Every page times its own player, from the moment the card landed on that screen. When a good snap comes in, the
+   host waits just long enough for a quicker one that may still be on its way from someone further off, then the quickest reaction wins. */
+let pend = null;
+const tripOf = id => { if (id === CID) return 0; const p = live().find(p => p.presence.id.slice(0, 12) === id); return (p && rm?.ping?.(p.peer)) ?? (rm?.ping ? 250 : 400); };
+function hostSnap(id, a) {      // 1 done, 0 refused, 2 waiting for the others
+  const g = G, i = g.idx(id), q = g.ps[a.q == null ? i : a.q], c = Number.isInteger(a.s) ? q?.hand[a.s] : null; if (i < 0) return 0;
+  const race = g.snapOpen && g.snapper == null && !g.give && a.c === g.top() && !g.missed.includes(i) && c != null && rank(c) === rank(g.top()) && ['draw', 'drawn', 'power', 'look'].includes(g.phase) && (q === g.ps[i] || g.o.other !== false);
+  const may = race ? g.ps.filter((p, k) => !p.bot && !p.gone && !g.missed.includes(k) && p.hand.some(x => x != null)) : [];
+  if (!race || solo || tut || (!pend && !may.some(p => p.id !== id))) return g.act(id, a) ? 1 : 0;
+  if (!pend) { const w = Math.min(900, 80 + Math.max(0, Math.max(...may.filter(p => p.id !== id).map(p => tripOf(p.id))) - (g.ps[i].bot ? 0 : tripOf(id)))); pend = { g, n: g.discN, l: [], t: setTimeout(() => settle(true), w) }; }
+  if (!pend.l.some(x => x.id === id)) pend.l.push({ id, a, r: Number.isFinite(a.ms) && a.ms > 0 ? Math.max(100, a.ms) : 1e5 });
+  if (may.every(p => pend.l.some(x => x.id === p.id))) { settle(); return 1; } return 2;
+}
+function settle(show) {
+  const P = pend; if (!P) return; pend = null; clearTimeout(P.t); if (P.g !== G) return; let won = null;
+  if (G.discN === P.n) for (const x of P.l.sort((a, b) => a.r - b.r)) if (G.act(x.id, x.a)) { won = x; break; }
+  const e = G.ev[G.ev.length - 1]; if (won && P.l.length > 1 && e?.t === 'snap') e.l = P.l.filter(x => x !== won).map(x => [G.idx(x.id), Math.round(x.r - won.r)]);
+  if (!won && P.l.some(x => x.id === CID)) dragBack(); if (show) changed();
+}
 function nextRound() {
   if (G.phase !== 'reveal' && G.phase !== 'lobby') return;
   G.ps.filter(p => p.gone && !p.bot).forEach(p => G.remove(p.id)); const had = new Set(G.ps.map(p => p.id)), last = Math.max(0, ...G.ps.map(p => p.score)); while (G.ps.length < 2) addBot();
@@ -686,7 +718,8 @@ setInterval(() => {
   if (g.phase === 'peek') { g.ps.forEach((p, i) => { if (p.ready) return; if (pilot(p) && now > botAt + i * 500) did = g.auto(i) || did; else if (now - phaseAt > 45000) did = g.act(p.id, { t: 'ready' }) || did; }); }
   else {
     if (g.snapOpen && snapSeen !== g.discN) { snapSeen = g.discN; snapPlan = g.ps.map((p, i) => i).filter(i => g.ps[i].bot).map(i => { const [c, a, b] = g.snapStyle(i); return { i, c, t0: now, at: now + a + Math.random() * b }; }).filter(x => Math.random() < x.c); }
-    if (g.snapOpen) for (const x of snapPlan) if (!did && now > x.at) { const s = g.snapSlot(x.i); x.at = Infinity; if (s) did = g.act(g.ps[x.i].id, { t: 'snap', q: s[0], s: s[1], c: g.top(), ms: Math.max(1, now - x.t0 - 300) }); }
+    if (g.snapOpen) for (const x of snapPlan) if (!did && now > x.at) { const s = g.snapSlot(x.i); x.at = Infinity; if (s) did = hostSnap(g.ps[x.i].id, { t: 'snap', q: s[0], s: s[1], c: g.top(), ms: Math.max(1, now - x.t0 - 300) }) === 1; }
+    if (pend) return;
     const p = g.ps[g.turn];
     if (!did && pilot(p) && now > botAt) did = g.auto(g.turn, !p.bot);
     else if (!did && g.phase === 'look' && now - phaseAt > (g.pw === 'see' ? 25000 : 9000)) did = g.act(p.id, { t: 'done' });
@@ -739,7 +772,7 @@ function hostPeers(seat) {      // read what the players' pages say
     let i = G.idx(id);
     if (i >= 0 && x.w && G.phase === 'lobby') { G.remove(id); ch = true; i = -1; }
     if (i < 0 && !x.w && (G.phase === 'lobby' || seat) && !x.st) { if (G.add(id, clean(x.name), Math.min(7, Math.max(0, x.av | 0)))) { ch = true; i = G.idx(id); } }
-    if (i >= 0) { if (G.ps[i].gone) { G.ps[i].gone = false; ch = true; } for (const a of Array.isArray(x.acts) ? x.acts : []) if (a && a.n > (lastN[id] || 0)) { lastN[id] = a.n; G.act(id, a); ch = true; } }
+    if (i >= 0) { if (G.ps[i].gone) { G.ps[i].gone = false; ch = true; } for (const a of Array.isArray(x.acts) ? x.acts : []) if (a && a.n > (lastN[id] || 0)) { lastN[id] = a.n; if (a.t === 'snap') { if (hostSnap(id, a) !== 2) ch = true; } else { if (a.t !== 'draw') settle(); G.act(id, a); ch = true; } } }
   }
   for (const p of G.ps.slice()) if (!p.bot && p.id !== CID && !here[p.id]) { away[p.id] ||= Date.now(); if (Date.now() - away[p.id] > (G.phase === 'lobby' ? 4000 : 9000)) { if (G.phase === 'lobby') { G.remove(p.id); ch = true; } else if (!p.gone) { p.gone = true; ch = true; } } }
   return ch;
